@@ -41,6 +41,32 @@ export type NavigationRootProps = ComponentProps<'div'> & {
    * `SwipeArea`), pages can't be swiped back.
    */
   onBack?: (eventDetails: NavigationBackEventDetails) => void;
+  /**
+   * Called once its stack is at rest after a change, nothing moving
+   * anymore (a push's, a pop's slide ended; a swipe back popped or settled
+   * back; shown at once, e.g. an instant page's or with reduced motion),
+   * with its keys shown and how: e.g. for a router to trim its pages below.
+   * Popped pages are still mounted then (see `onUnmountComplete`).
+   */
+  onTransitionComplete?: (
+    keys: readonly string[],
+    details: NavigationTransitionCompleteDetails,
+  ) => void;
+  /**
+   * Called once pages gone from its stack (popped, replaced) are
+   * unmounted, with their keys: they linger, hidden, until it's at rest
+   * and the browser is idle.
+   */
+  onUnmountComplete?: (keys: readonly string[]) => void;
+};
+
+/**
+ * How a stack came to rest (see `onTransitionComplete`): pages pushed,
+ * popped (by a back button, a swipe, the app), replaced, or a swipe back
+ * let go short of popping, settled back.
+ */
+export type NavigationTransitionCompleteDetails = {
+  reason: 'cancel' | 'pop' | 'push' | 'replace';
 };
 
 /** Its children: the app's stack of pages, bottom to top, each keyed. */

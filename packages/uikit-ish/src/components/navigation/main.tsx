@@ -12,6 +12,7 @@ import {
   MouseEvent,
   PointerEvent,
   ReactElement,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -23,6 +24,7 @@ import {
   cn,
   reducedMotionOf,
   useForwardedRef,
+  useHeldTouch,
   withStyle,
 } from '../utils/main.js';
 import {
@@ -38,6 +40,7 @@ import type {
   NavigationRootProps,
   NavigationStackProps,
   NavigationSwipeAreaProps,
+  NavigationTransitionCompleteDetails,
   Role,
   Transition,
 } from './props.js';
@@ -50,6 +53,7 @@ export type {
   NavigationRootProps,
   NavigationStackProps,
   NavigationSwipeAreaProps,
+  NavigationTransitionCompleteDetails,
 } from './props.js';
 
 // Navigation (after Framework7's views and
@@ -143,6 +147,8 @@ type StackContext = {
   setTopInstant: (isInstant: boolean) => void;
   setTransition: (transition: Transition) => void;
   transition: Transition | null;
+  /** Tells its root of pages unmounted (see `onUnmountComplete`). */
+  unmounted: (keys: readonly string[]) => void;
 };
 
 /**
@@ -160,7 +166,10 @@ const NavigationContext = createContext<{
  * `Stack`, a `SwipeArea`, a bar that stays).
  */
 const Root = forwardRef<HTMLDivElement, NavigationRootProps>(
-  ({ className, onBack, ...props }, forwardedRef) => {
+  (
+    { className, onBack, onTransitionComplete, onUnmountComplete, ...props },
+    forwardedRef,
+  ) => {
     const ref = useForwardedRef(forwardedRef);
     // Its stack's keys (reported by its `Stack`), its top page instant.
     const [keys, setKeys] = useState<string[]>([]);
@@ -263,7 +272,10 @@ const Root = forwardRef<HTMLDivElement, NavigationRootProps>(
       );
     };
 
+    // (Counted, for its `onTransitionComplete`, see below.)
+    const [rests, setRests] = useState(0);
     const rest = () => {
+      setRests((count) => count + 1);
       releasedRef.current = false;
       const { current: root } = ref;
       root?.style.removeProperty('transition');
@@ -273,6 +285,32 @@ const Root = forwardRef<HTMLDivElement, NavigationRootProps>(
     };
 
     useLayoutEffect(() => stop, []);
+
+    // At rest after a change (its rests counted): told, with how, against
+    // the keys it was last at rest with (the same: a swipe back settled
+    // back). Its stack's pages unmounted: told too (see `Stack`).
+    const latestCallbacks = useRef({ onTransitionComplete, onUnmountComplete });
+    useLayoutEffect(() => {
+      latestCallbacks.current = { onTransitionComplete, onUnmountComplete };
+    });
+    const restedKeys = useRef(keys);
+    const toldRests = useRef(rests);
+    useEffect(() => {
+      if (rests === toldRests.current || transition) return;
+      toldRests.current = rests;
+      const last = restedKeys.current;
+      restedKeys.current = keys;
+      let reason: NavigationTransitionCompleteDetails['reason'] = 'replace';
+      if (sameKeys(last, keys)) reason = 'cancel';
+      else if (isPrefix(last, keys)) reason = 'push';
+      else if (isPrefix(keys, last)) reason = 'pop';
+      latestCallbacks.current.onTransitionComplete?.(keys, { reason });
+      // (On its rests alone; its keys, its transition as they are then.)
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [rests, transition]);
+    const unmounted = useCallback((gone: readonly string[]) => {
+      latestCallbacks.current.onUnmountComplete?.(gone);
+    }, []);
 
     // At rest, or popping (the page on top leaving: swiped back further, a
     // cascade, see `startSwipe`); not while pushing, nor swiping.
@@ -410,6 +448,7 @@ const Root = forwardRef<HTMLDivElement, NavigationRootProps>(
             setTopInstant,
             setTransition,
             transition,
+            unmounted,
           },
           swipe: swipeHandlers,
         }}
@@ -731,6 +770,8 @@ const Stack = forwardRef<HTMLDivElement, NavigationStackProps>(
     const shownKeys = shown.map((page) => String(page.key));
     const [lastShown, setLastShown] = useState(shown);
     const [lingering, setLingering] = useState<readonly ReactElement[]>([]);
+    // (Its pages unmounted last, to tell (see below).)
+    const unmountedRef = useRef<string[] | undefined>(undefined);
     const [generations, setGenerations] = useState<ReadonlyMap<string, number>>(
       () => new Map(),
     );
@@ -768,7 +809,10 @@ const Stack = forwardRef<HTMLDivElement, NavigationStackProps>(
 
     useEffect(() => {
       if (lingering.length === 0 || transition) return undefined;
-      const unmount = () => setLingering([]);
+      const unmount = () => {
+        unmountedRef.current = lingering.map((page) => String(page.key));
+        setLingering([]);
+      };
       if (typeof requestIdleCallback === 'function') {
         const id = requestIdleCallback(unmount, { timeout: 2000 });
         return () => cancelIdleCallback(id);
@@ -777,6 +821,13 @@ const Stack = forwardRef<HTMLDivElement, NavigationStackProps>(
       const id = setTimeout(unmount, 500);
       return () => clearTimeout(id);
     }, [lingering, transition]);
+    // (Unmounted (see above): told, with their keys.)
+    useEffect(() => {
+      const { current: unmounted } = unmountedRef;
+      if (!unmounted || lingering.length > 0) return;
+      unmountedRef.current = undefined;
+      stack?.unmounted(unmounted);
+    }, [lingering, stack]);
 
     const frameKey = (key: string) =>
       `${key}\0${String(generations.get(key) ?? 0)}`;
@@ -848,8 +899,11 @@ const Stack = forwardRef<HTMLDivElement, NavigationStackProps>(
  * a sheet around it isn't swiped along (Base UI's swipe ignore).
  */
 const SwipeArea = forwardRef<HTMLDivElement, NavigationSwipeAreaProps>(
-  ({ className, style, width = 20, ...props }, ref) => {
+  ({ className, style, width = 20, ...props }, forwardedRef) => {
+    const ref = useForwardedRef(forwardedRef);
     const { swipe } = useContext(NavigationContext);
+    // (Its touch its own, held or slow too: see `useHeldTouch`.)
+    useHeldTouch(ref, swipe !== undefined);
     if (!swipe) return null;
 
     return (

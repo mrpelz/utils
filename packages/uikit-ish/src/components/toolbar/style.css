@@ -86,6 +86,11 @@
          (e.g. in a desktop browser): 8px from the edge, as at the bottom,
          not flush with it. */
       :where(.uikit-viewport-anchor[data-edge='block-start']) > & {
+        /* (Its least height its content's still, a button's (44px), with
+           or without a title only: as tall as a bar with buttons.) */
+        min-height: calc(
+          54px + max(0px, 8px - var(--uikit-viewport-safe-top, 0px))
+        );
         padding-top: max(0px, 8px - var(--uikit-viewport-safe-top, 0px));
       }
     }

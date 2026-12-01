@@ -399,6 +399,7 @@ export {
   type LayoutColumnOpenChangeDetails,
   type LayoutColumnProps,
   type LayoutRootProps,
+  type LayoutSwipeAreaProps,
 } from './layout/main.js';
 export {
   Drawer,
@@ -427,6 +428,7 @@ export {
   type NavigationPageProps,
   type NavigationStackProps,
   type NavigationSwipeAreaProps,
+  type NavigationTransitionCompleteDetails,
 } from './navigation/main.js';
 export {
   type AccessoryVisibility,

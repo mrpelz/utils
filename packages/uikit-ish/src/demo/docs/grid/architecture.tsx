@@ -786,6 +786,12 @@ export const GridMotionArchitecture: FunctionComponent = () => (
         beside it from showing through its glass.
       </li>
       <li>
+        The underlay is fixed, so Safari gives it a layer of its own, and Safari
+        paints layers above content without one, whatever their z-index. Inside
+        a transformed container, such as a device frame on this site, it would
+        then cover the body. So the open body gets a layer of its own too.
+      </li>
+      <li>
         The open item is a modal dialog with a label. Focus moves onto it, and
         back when it closes, and Tab stays inside it. Escape or a press on the
         backdrop closes it, with the reason. Editing closes it too.

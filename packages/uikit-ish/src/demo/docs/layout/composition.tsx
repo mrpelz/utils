@@ -46,7 +46,8 @@ const threeColumnsCode = `<Layout.Root>
   </Layout.Column>
 </Layout.Root>`;
 
-const closingCode = `// Whether the contacts show: the app's state, closed by a drag too.
+const closingCode = `// Whether the contacts show: the app's state, closed by a drag too,
+// opened by a swipe from the edge too.
 const [isOpen, setIsOpen] = useState(true);
 
 <Layout.Root>
@@ -60,6 +61,8 @@ const [isOpen, setIsOpen] = useState(true);
     onOpenChange={setIsOpen}
   >
     <Page.Root>…</Page.Root>
+    {/* Closed: a swipe from the layout's edge pulls it back in. */}
+    <Layout.SwipeArea />
   </Layout.Column>
   <Layout.Column>
     <Header.Root>
@@ -535,6 +538,7 @@ const ClosingByDrag: FunctionComponent = () => {
             Symbol: ['icon'],
             'Button.Icon': [],
             'Header.Root': [],
+            'Layout.SwipeArea': [],
             'List.Content': [],
             'List.Group': [],
             'List.Item': [],
@@ -608,6 +612,7 @@ const ClosingByDrag: FunctionComponent = () => {
                 edge="block-end"
               />
             </Page.Root>
+            <Layout.SwipeArea {...partProps['Layout.SwipeArea']} />
           </Layout.Column>
           <Layout.Column
             key={keySecond}

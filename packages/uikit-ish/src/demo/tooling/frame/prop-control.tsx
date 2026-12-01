@@ -369,21 +369,33 @@ const mapState = <T extends PropMap>(
     ),
   ) as ControlledProps<T>;
 
-/** A state for the URL: `undefined` and mapped props by name. */
-const encodeState = (state: object): object =>
-  Object.fromEntries(
-    Object.entries(state).map(([key, value]) => {
-      if (value === undefined) {
-        return [key, undefinedString] as const;
-      }
+/**
+ * A state for the URL: only what differs from its initial state (the rest
+ * marked as it is, `$rest`, see `decodeState`: a short URL), `undefined`
+ * and mapped props by name.
+ */
+const encodeState = (state: object, initialState: object): object => ({
+  $rest: true,
+  ...Object.fromEntries(
+    Object.entries(state)
+      .filter(
+        ([key, value]) =>
+          !(key in initialState) ||
+          initialState[key as keyof typeof initialState] !== value,
+      )
+      .map(([key, value]) => {
+        if (value === undefined) {
+          return [key, undefinedString] as const;
+        }
 
-      if (value instanceof MappedProp) {
-        return [key, `$${value.label}`] as const;
-      }
+        if (value instanceof MappedProp) {
+          return [key, `$${value.label}`] as const;
+        }
 
-      return [key, value] as const;
-    }),
-  );
+        return [key, value] as const;
+      }),
+  ),
+});
 
 /** A prop map's section in the config column: its props' controls. */
 const PropControlSection = <T extends PropMap>({
@@ -533,7 +545,10 @@ export const usePropControl = <T extends PropMap>(
     emphasis.overlay !== undefined && state.style === emphasis.overlay,
   );
 
-  const toExternalState = useMemo(() => encodeState(state), [state]);
+  const toExternalState = useMemo(
+    () => encodeState(state, initialState),
+    [initialState, state],
+  );
 
   // A key for the controlled element: changing with its props, so it
   // mounts anew (e.g. for a `defaultValue`, only read as it mounts).
@@ -693,15 +708,20 @@ export const usePartControls = (
     ),
   );
 
+  // (Only the parts changed: the others, missing, at their initial state,
+  // see `fromExternalState`.)
   const toExternalState = useMemo(
     () => ({
       [partsKey]: Object.fromEntries(
-        Object.entries(states).map(
-          ([part, state]) => [part, encodeState(state)] as const,
-        ),
+        Object.entries(states)
+          .filter(([part, state]) => !isEqual(initialStates[part] ?? {}, state))
+          .map(
+            ([part, state]) =>
+              [part, encodeState(state, initialStates[part] ?? {})] as const,
+          ),
       ),
     }),
-    [states],
+    [initialStates, states],
   );
 
   const controls = Object.entries(prepared).map(

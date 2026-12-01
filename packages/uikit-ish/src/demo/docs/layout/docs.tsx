@@ -100,9 +100,9 @@ export const layoutColumnRows: readonly PropRow[] = [
   ],
   [
     'onOpenChange',
-    '(open: boolean, details: { event, reason: "divider-drag" }) => void',
+    '(open: boolean, details: { event, reason: "divider-drag" | "swipe" }) => void',
     undefined,
-    'Called as its divider closes or opens it (see closeOnDrag). When it’s controlled (open), your app follows it.',
+    'Called as its divider closes or opens it (see closeOnDrag), or as its swipe area opens it (swipe, see Layout.SwipeArea). When it’s controlled (open), your app follows it.',
   ],
   [
     'floating',
@@ -119,6 +119,16 @@ export const layoutColumnRows: readonly PropRow[] = [
     'boolean',
     code('false'),
     'For the column next to a floating one: its pages’ content (and a Viewport.Content’s) is inset by the floating column’s size, while their backgrounds and bars’ edges run underneath it.',
+  ],
+  ...elementRows('div', 'HTMLDivElement'),
+];
+
+export const layoutSwipeAreaRows: readonly PropRow[] = [
+  [
+    'width',
+    'number',
+    code('20'),
+    'How far from the layout’s edge (px) a swipe that opens its closed column starts.',
   ],
   ...elementRows('div', 'HTMLDivElement'),
 ];

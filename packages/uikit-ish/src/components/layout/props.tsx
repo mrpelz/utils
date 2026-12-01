@@ -2,9 +2,12 @@ import type { ComponentProps, PointerEvent } from 'react';
 
 /** Why a column opened or closed (see `onOpenChange`). */
 export type LayoutColumnOpenChangeDetails = {
-  /** What it was: its divider dragged (see `closeOnDrag`). */
+  /**
+   * What it was: its divider dragged (see `closeOnDrag`), or its swipe
+   * area swiped (see `Layout.SwipeArea`).
+   */
   event: PointerEvent<HTMLDivElement>;
-  reason: 'divider-drag';
+  reason: 'divider-drag' | 'swipe';
 };
 
 export type LayoutColumnProps = ComponentProps<'div'> & {
@@ -46,8 +49,9 @@ export type LayoutColumnProps = ComponentProps<'div'> & {
    */
   minSize?: number;
   /**
-   * Called as it's opened or closed by its divider (see `closeOnDrag`):
-   * controlled (see `open`), the app's to follow.
+   * Called as it's opened or closed by its divider (see `closeOnDrag`), or
+   * opened by its swipe area (see `Layout.SwipeArea`): controlled (see
+   * `open`), the app's to follow.
    */
   onOpenChange?: (
     open: boolean,
@@ -69,6 +73,15 @@ export type LayoutColumnProps = ComponentProps<'div'> & {
   resizable?: boolean;
   /** Its size (px, controlled). */
   size?: number;
+};
+
+export type LayoutSwipeAreaProps = ComponentProps<'div'> & {
+  /**
+   * Its width (px): how far from the layout's edge a swipe opening its
+   * closed column starts.
+   * @default 20
+   */
+  width?: number;
 };
 
 export type LayoutRootProps = ComponentProps<'div'> & {

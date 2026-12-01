@@ -1,23 +1,31 @@
 import './style.css';
 
 import {
+  createContext,
   forwardRef,
   FunctionComponent,
   KeyboardEvent,
   PointerEvent,
+  useContext,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 
-import { cn, useForwardedRef, withStyle } from '../utils/main.js';
+import { cn, useForwardedRef, useHeldTouch, withStyle } from '../utils/main.js';
 import { ViewportScopeContext } from '../viewport/main.js';
-import type { LayoutColumnProps, LayoutRootProps } from './props.js';
+import type {
+  LayoutColumnProps,
+  LayoutRootProps,
+  LayoutSwipeAreaProps,
+} from './props.js';
 
 export type {
   LayoutColumnOpenChangeDetails,
   LayoutColumnProps,
   LayoutRootProps,
+  LayoutSwipeAreaProps,
 } from './props.js';
 
 // Layouts: columns side by
@@ -57,6 +65,28 @@ export type {
 // on the root, until its own have finished), not as it's first laid out,
 // nor resized; then its layout's scrollers are drawn anew
 // (`repaintScrollers`).
+
+/**
+ * A swipe opening a closed column released this quick (px/ms, over its
+ * last 100ms) opens it, however far it got (see `SwipeArea`).
+ */
+const flingVelocity = 0.3;
+const flingWindow = 100;
+
+/** A column, for its swipe area (see `SwipeArea`). */
+type ColumnContextValue = {
+  /** Its element, once it's mounted (for its swipe area's place). */
+  element: HTMLDivElement | null;
+  isFloating: boolean;
+  isOpen: boolean;
+  /** Its smallest size (px): its size open, without one given. */
+  minSize: number;
+  open: (event: PointerEvent<HTMLDivElement>) => void;
+  /** Its size (px), if it has one. */
+  size: number | undefined;
+};
+
+const ColumnContext = createContext<ColumnContextValue | undefined>(undefined);
 
 /** How far an arrow key resizes (Shift: further). */
 const keyStep = 10;
@@ -382,11 +412,24 @@ const Column = forwardRef<HTMLDivElement, LayoutColumnProps>(
       onSizeChange?.(clamped);
     };
 
-    // Opened or closed by its divider (see `closeOnDrag`): told; its own
-    // state, uncontrolled.
-    const setOpen = (next: boolean, event: PointerEvent<HTMLDivElement>) => {
-      onOpenChange?.(next, { event, reason: 'divider-drag' });
+    // Opened or closed by its divider (see `closeOnDrag`), or opened by its
+    // swipe area: told; its own state, uncontrolled.
+    const setOpen = (
+      next: boolean,
+      event: PointerEvent<HTMLDivElement>,
+      reason: 'divider-drag' | 'swipe' = 'divider-drag',
+    ) => {
+      onOpenChange?.(next, { event, reason });
       if (controlledOpen === undefined) setOwnOpen(next);
+    };
+    const [element, setElement] = useState<HTMLDivElement | null>(null);
+    const columnContext: ColumnContextValue = {
+      element,
+      isFloating: floating,
+      isOpen,
+      minSize,
+      open: (event) => setOpen(true, event, 'swipe'),
+      size,
     };
 
     const columnStyle = withStyle(
@@ -407,37 +450,212 @@ const Column = forwardRef<HTMLDivElement, LayoutColumnProps>(
     const [scope] = useState(() => ({}));
 
     return (
-      <ViewportScopeContext.Provider value={scope}>
-        <div
-          ref={ref}
-          data-clear-floating={clearFloating ? '' : undefined}
-          data-closed={isOpen ? undefined : ''}
-          data-floating={floating ? '' : undefined}
-          data-layout-part="column"
-          data-moving={isMoving ? '' : undefined}
-          data-resizable={resizable ? '' : undefined}
-          // (Closed by a drag still going on: not inert until it ends, its
-          // divider still dragged (and so it may open again).)
-          inert={!isOpen && !isDragging}
-          style={columnStyle}
-          {...props}
-          className={cn('uikit-layout-column', className)}
-        >
-          {children}
-          {resizable ? (
-            <Divider
-              closeOnDrag={closeOnDrag}
-              isDragging={isDragging}
-              maxSize={maxSize}
-              minSize={minSize}
-              size={size}
-              onDraggingChange={setIsDragging}
-              onOpenChange={setOpen}
-              onResize={resize}
-            />
-          ) : null}
-        </div>
-      </ViewportScopeContext.Provider>
+      <ColumnContext.Provider value={columnContext}>
+        <ViewportScopeContext.Provider value={scope}>
+          <div
+            ref={(node) => {
+              ref.current = node;
+              setElement(node);
+            }}
+            data-clear-floating={clearFloating ? '' : undefined}
+            data-closed={isOpen ? undefined : ''}
+            data-floating={floating ? '' : undefined}
+            data-layout-part="column"
+            data-moving={isMoving ? '' : undefined}
+            data-resizable={resizable ? '' : undefined}
+            // (Closed by a drag still going on: not inert until it ends, its
+            // divider still dragged (and so it may open again).)
+            inert={!isOpen && !isDragging}
+            style={columnStyle}
+            {...props}
+            className={cn('uikit-layout-column', className)}
+          >
+            {children}
+            {resizable ? (
+              <Divider
+                closeOnDrag={closeOnDrag}
+                isDragging={isDragging}
+                maxSize={maxSize}
+                minSize={minSize}
+                size={size}
+                onDraggingChange={setIsDragging}
+                onOpenChange={setOpen}
+                onResize={resize}
+              />
+            ) : null}
+          </div>
+        </ViewportScopeContext.Provider>
+      </ColumnContext.Provider>
+    );
+  },
+);
+
+/** The layout's edge a column comes in from: its start; a last one's, its end. */
+const edgeOf = (column: HTMLElement): 'end' | 'start' => {
+  if (Object.hasOwn(column.dataset, 'floating')) return 'start';
+  const columns = Array.from(
+    column.parentElement?.querySelectorAll(
+      ':scope > [data-layout-part="column"]',
+    ) ?? [],
+  );
+  return columns.length > 1 && columns.at(-1) === column ? 'end' : 'start';
+};
+
+/**
+ * A closed column's swipe area (in it; shown in its layout, outside it, at
+ * the edge it comes in from: its own is inert, closed): a strip there,
+ * dragged to pull the column in under the finger (as far as it's dragged,
+ * see style.css), let go past half its size (or flung) opening it (its
+ * `onOpenChange`, reason `swipe`), else back. Open, nothing. Its swipes
+ * its own (`touch-action`).
+ */
+const SwipeArea = forwardRef<HTMLDivElement, LayoutSwipeAreaProps>(
+  ({ className, style, width = 20, ...props }, forwardedRef) => {
+    const ref = useForwardedRef(forwardedRef);
+    const column = useContext(ColumnContext);
+    // (Its layout, and the edge its column comes in from, by its column's
+    // place in it.)
+    const root = column?.element?.parentElement ?? null;
+    const edge = column?.element ? edgeOf(column.element) : 'start';
+    // (Its column, for its handlers: as last rendered.)
+    const columnRef = useRef<HTMLDivElement | null>(null);
+    useLayoutEffect(() => {
+      columnRef.current = column?.element ?? null;
+    });
+    const swipeRef = useRef<
+      | {
+          moves: [number, number][];
+          pointerId: number;
+          size: number;
+          x: number;
+        }
+      | undefined
+    >(undefined);
+    // (Its touch its own, held or slow too: see `useHeldTouch`.)
+    const isShown =
+      Boolean(column?.element) && !column?.isOpen && root !== null;
+    useHeldTouch(ref, isShown);
+
+    if (!column?.element || column.isOpen || !root) return null;
+    const { isFloating } = column;
+    // (Its layout, for what's set on it: read from its column, not held.)
+    const layoutOf = () => columnRef.current?.parentElement ?? undefined;
+
+    // How far it's revealed, 0 to 1 (its layout's floating size, for the
+    // columns clear of a floating one, following).
+    const reveal = (amount: number) => {
+      const { current: element } = columnRef;
+      if (!element) return;
+      element.style.setProperty('--uikit-layout-column-reveal', String(amount));
+      const layout = layoutOf();
+      if (isFloating && layout) {
+        layout.style.setProperty(
+          '--uikit-layout-floating-size',
+          `${String(Math.round(amount * (swipeRef.current?.size ?? 0)))}px`,
+        );
+      }
+    };
+    // Let go: on (opened, its own transition from here, see style.css) or
+    // back, its layout transitioning meanwhile.
+    const release = (
+      event: PointerEvent<HTMLDivElement>,
+      isOpening: boolean,
+    ) => {
+      const { current: element } = columnRef;
+      const layout = layoutOf();
+      if (!element || !layout) return;
+      layout.toggleAttribute('data-transitioning', true);
+      delete element.dataset.revealing;
+      element.style.removeProperty('--uikit-layout-column-reveal');
+      if (isOpening) {
+        column.open(event);
+        return;
+      }
+      if (isFloating) {
+        layout.style.setProperty('--uikit-layout-floating-size', '0px');
+      }
+      requestAnimationFrame(() => {
+        Promise.allSettled(
+          element.getAnimations().map(({ finished }) => finished),
+        ).then(() => {
+          if (!Object.hasOwn(element.dataset, 'revealing')) {
+            delete layout.dataset.transitioning;
+          }
+        });
+      });
+    };
+    const end = (event: PointerEvent<HTMLDivElement>) => {
+      const { current: swipe } = swipeRef;
+      if (swipe?.pointerId !== event.pointerId) return;
+      swipeRef.current = undefined;
+      const now = performance.now();
+      const last = swipe.moves.at(-1)?.[1] ?? 0;
+      const first = swipe.moves.find(([time]) => now - time < flingWindow);
+      const velocity = first
+        ? ((last - first[1]) * swipe.size) / Math.max(now - first[0], 1)
+        : 0;
+      release(
+        event,
+        event.type !== 'pointercancel' &&
+          (last > 0.5 || velocity > flingVelocity),
+      );
+    };
+
+    return createPortal(
+      <div
+        ref={ref}
+        data-edge={edge}
+        data-layout-part="swipe-area"
+        style={withStyle(
+          { '--uikit-layout-swipe-area-width': `${String(width)}px` },
+          style,
+        )}
+        {...props}
+        className={cn('uikit-layout-swipe-area', className)}
+        onLostPointerCapture={end}
+        onPointerCancel={end}
+        onPointerUp={end}
+        onPointerDown={(event: PointerEvent<HTMLDivElement>) => {
+          const { current: element } = columnRef;
+          if (!element || event.button !== 0) return;
+          event.preventDefault();
+          event.currentTarget.setPointerCapture(event.pointerId);
+          // (At the size it'll open at: given; flexible, as it closed, or
+          // its smallest.)
+          const closing = Number.parseFloat(
+            element.style.getPropertyValue(
+              '--uikit-layout-column-closing-size',
+            ),
+          );
+          const size =
+            column.size ??
+            (Number.isFinite(closing) ? closing : column.minSize);
+          element.style.setProperty(
+            '--uikit-layout-column-closing-size',
+            `${String(size)}px`,
+          );
+          swipeRef.current = {
+            moves: [[performance.now(), 0]],
+            pointerId: event.pointerId,
+            size,
+            x: event.clientX,
+          };
+          const layout = layoutOf();
+          if (layout) delete layout.dataset.transitioning;
+          element.dataset.revealing = '';
+          reveal(0);
+        }}
+        onPointerMove={(event: PointerEvent<HTMLDivElement>) => {
+          const { current: swipe } = swipeRef;
+          if (swipe?.pointerId !== event.pointerId) return;
+          const direction = towardsEnd(root) * (edge === 'end' ? -1 : 1);
+          const moved = (event.clientX - swipe.x) * direction;
+          const amount = clamp(moved / swipe.size, 0, 1);
+          swipe.moves = [...swipe.moves.slice(-8), [performance.now(), amount]];
+          reveal(amount);
+        }}
+      />,
+      root,
     );
   },
 );
@@ -461,4 +679,5 @@ const Root = forwardRef<HTMLDivElement, LayoutRootProps>(
 export const Layout = {
   Root,
   Column,
+  SwipeArea,
 };

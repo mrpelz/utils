@@ -175,7 +175,10 @@ import {
   propOptionsScrollContent as propOptionsScrollContentIsland,
   propOptionsSnapGroup as propOptionsSnapGroupIsland,
 } from './island/props.js';
-import { propOptionsGuideRoot as propOptionsGuideRootLayout } from './layout/props.js';
+import {
+  propOptionsGuideRoot as propOptionsGuideRootLayout,
+  propOptionsGuideSwipeArea as propOptionsGuideSwipeAreaLayout,
+} from './layout/props.js';
 import {
   getPropOptionsAccessory as getPropOptionsAccessoryList,
   getPropOptionsAction as getPropOptionsActionList,
@@ -522,6 +525,7 @@ export const partOptions: Record<string, PartOptions> = {
   'Island.SnapGroup': propOptionsSnapGroupIsland,
   'Layout.Column': getPropOptionsSidebarColumnSidebar,
   'Layout.Root': propOptionsGuideRootLayout,
+  'Layout.SwipeArea': propOptionsGuideSwipeAreaLayout,
   'List.Accessory': getPropOptionsAccessoryList,
   'List.AccordionItem': getPropOptionsListAccordionItemList,
   'List.AccordionPanel': propOptionsPanelList,
@@ -589,7 +593,8 @@ export const partOptions: Record<string, PartOptions> = {
   'Navigation.Back': getPropOptionsGuideBackNavigation,
   'Navigation.Page': propOptionsGuidePageNavigation,
   'Navigation.Persistent': propOptionsGuidePersistentNavigation,
-  'Navigation.Root': () => getPropOptionsGuideRootNavigation(() => undefined),
+  'Navigation.Root': (addLog) =>
+    getPropOptionsGuideRootNavigation(() => undefined, addLog),
   'Navigation.Stack': propOptionsGuideStackNavigation,
   'Navigation.SwipeArea': propOptionsGuideSwipeAreaNavigation,
   'Page.Root': propOptionsGuideRootPage,

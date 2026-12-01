@@ -456,12 +456,15 @@ const AppInner: FunctionComponent = () => {
             className={browserInset}
             defaultSize={300}
             open={isSidebarOpen}
+            onOpenChange={setIsSidebarOpen}
           >
             <Sections
               selected={shown[0]}
               onHide={() => setIsSidebarOpen(false)}
               onSelect={openOrScrollToTop}
             />
+            {/* (Hidden: swiped in from the edge too.) */}
+            <Layout.SwipeArea />
           </Layout.Column>
           <Layout.Column
             clearFloating

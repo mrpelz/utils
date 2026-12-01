@@ -25,6 +25,12 @@ export const propOptionsGuideRoot = {
 
 export const propOptionsGuideBackground = elementOptions;
 
+/** A closed column's swipe area's options: its width. */
+export const propOptionsGuideSwipeArea = {
+  ...elementOptions,
+  width: [undefined, 20, 44] as const,
+};
+
 /**
  * A column's own props in a view, its defaults first: floating, clear of a
  * floating one, its size controlled (the app's: none of its own state's).

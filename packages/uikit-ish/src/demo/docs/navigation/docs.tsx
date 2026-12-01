@@ -72,6 +72,32 @@ export const navigationRootRows: readonly PropRow[] = [
       ), pages can’t be swiped back.
     </>,
   ],
+  [
+    'onTransitionComplete',
+    [
+      '(keys: string[], details: { reason: ',
+      union('cancel', 'pop', 'push', 'replace'),
+      ' }) => void',
+    ].join(''),
+    undefined,
+    <>
+      Called once its stack is at rest after a change, with nothing moving
+      anymore. That’s when a push or pop has finished sliding, a swipe back has
+      popped or settled back (<code>cancel</code>), or a page was shown at once.
+      It gets the keys now shown. A router can use it to trim pages further down
+      the stack. Popped pages are still mounted at this point.
+    </>,
+  ],
+  [
+    'onUnmountComplete',
+    '(keys: string[]) => void',
+    undefined,
+    <>
+      Called once pages that left its stack (popped or replaced) have been
+      unmounted, with their keys. They stay mounted and hidden until the stack
+      is at rest and the browser is idle.
+    </>,
+  ],
   ...elementRows('div', 'HTMLDivElement'),
 ];
 

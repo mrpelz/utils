@@ -20,18 +20,12 @@ const closingDirection = (side, isRightToLeft) =>
   <BaseDrawer.Root swipeDirection={closingDirection(side, isRightToLeft)} />
 </SideContext.Provider>`;
 
-const lockCode = `// useSwipeScrollLock, in short: a touch moving sideways first is a swipe,
-// and its moves don't scroll the page.
-const onTouchMove = (event) => {
-  if (isSwipe === undefined) {
-    const x = Math.abs(touch.clientX - start.clientX);
-    const y = Math.abs(touch.clientY - start.clientY);
-    if (Math.max(x, y) < 6) return;        // not decided yet
-    isSwipe = x > y;
-  }
-  if (isSwipe && event.cancelable) event.preventDefault();
+const holdCode = `// useHeldTouch, in short: a touch on the strip is its own from its start.
+const hold = (event) => {
+  if (event.cancelable) event.preventDefault();
 };
-area.addEventListener('touchmove', onTouchMove, { passive: false });`;
+area.addEventListener('touchstart', hold, { passive: false });
+area.addEventListener('touchmove', hold, { passive: false });`;
 /* eslint-enable unicorn/no-incorrect-template-string-interpolation */
 
 const sections: readonly Section[] = [
@@ -127,12 +121,18 @@ export const DrawerArchitecture: FunctionComponent = () => (
         scrolled the page.
       </li>
       <li>
-        The library adds a touch listener on the strip. Once a touch has moved
-        6px, the larger axis decides. If it’s sideways, its moves are cancelled,
-        so nothing scrolls while you swipe.
+        So a touch on the strip is its own from its start, as on{' '}
+        <PartLink
+          component="navigation"
+          part="Navigation.SwipeArea"
+        />
+        : its default is cancelled by a listener that isn’t passive, and the
+        strip doesn’t pan (<code>touch-action: none</code>), can’t be selected
+        and shows no callout. Nothing scrolls while you swipe, and iOS doesn’t
+        take a slow or held swipe for a long press, which would cancel it.
       </li>
     </ul>
-    <CodeView code={lockCode} />
+    <CodeView code={holdCode} />
 
     <Heading
       id="what-flows-in-and-out"

@@ -124,7 +124,15 @@
     z-index: 99;
     width: var(--uikit-drawer-swipe-area-width);
     inset-block: 0;
-    touch-action: pan-y;
+
+    /* (Held, no tap highlight, no callout: as Navigation's and Layout's
+       swipe areas, a slow or held swipe not taken for a long press by
+       iOS.) */
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
 
     &[data-side='inline-start'] {
       inset-inline-start: 0;

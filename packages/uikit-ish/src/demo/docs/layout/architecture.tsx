@@ -49,6 +49,7 @@ const sections: readonly Section[] = [
   ['columns-in-a-row', 'Columns in a row'],
   ['resizing', 'Resizing'],
   ['opening-and-closing', 'Opening and closing'],
+  ['swiping-a-column-in', 'Swiping a column in'],
   ['floating-and-clear-of-it', 'Floating, and clear of it'],
   ['what-flows-in-and-out', 'What flows in and out'],
 ];
@@ -179,6 +180,45 @@ export const LayoutArchitecture: FunctionComponent = () => (
       </li>
     </ul>
     <CodeView code={openCode} />
+
+    <Heading
+      id="swiping-a-column-in"
+      level={2}
+    >
+      Swiping a column in
+    </Heading>
+    <ul>
+      <li>
+        <PartLink part="Layout.SwipeArea" /> goes inside a column. While the
+        column is closed, it shows a strip at the layout’s edge the column comes
+        in from: its start, or its end for a last column. The closed column is{' '}
+        <code>inert</code>, so the strip is rendered into the layout instead, in
+        a portal. The layout’s rule for a last column counts its columns only,
+        so the strip doesn’t change which one that is.
+      </li>
+      <li>
+        A swipe sets <code>--uikit-layout-column-reveal</code> on the column,
+        from 0 to 1, and the column follows the finger with no transition. It’s
+        revealed at the size it’ll open at: its own, or the one it closed at, or
+        its smallest. Next to a floating column, the inset of the column clear
+        of it follows too.
+      </li>
+      <li>
+        When you let go past half, or faster than 0.3px per millisecond over the
+        last 100ms, the column calls <code>onOpenChange</code> with{' '}
+        <code>swipe</code>. Otherwise it goes back. Either way, the layout’s own
+        transitions take it from where the finger left it.
+      </li>
+      <li>
+        A touch on the strip is its own from its start, as on{' '}
+        <PartLink
+          component="navigation"
+          part="Navigation.SwipeArea"
+        />
+        . Its default is cancelled by a listener that isn’t passive, so iOS
+        doesn’t take a slow or held swipe for a long press.
+      </li>
+    </ul>
 
     <Heading
       id="floating-and-clear-of-it"

@@ -164,6 +164,13 @@ export const NavigationArchitecture: FunctionComponent = () => (
         isn’t swiped along.
       </li>
       <li>
+        A touch on it is its own for as long as it lasts. Its default is
+        cancelled from the start, by a listener that isn’t passive, and the
+        strip can’t be selected or show a callout. Otherwise iOS takes a slow or
+        held swipe for a long press after a moment and cancels its pointer, and
+        the swipe snaps back.
+      </li>
+      <li>
         The swipe sets the progress directly: the distance moved, divided by the
         width, in the layout’s direction.
       </li>

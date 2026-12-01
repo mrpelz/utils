@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 
 import {
   type NavigationBackEventDetails,
+  type NavigationTransitionCompleteDetails,
   Toolbar,
 } from '../../../components/index.js';
 import { AddLog } from '../../tooling/frame/log.js';
@@ -17,19 +18,34 @@ import { useProvidedState } from '../../tooling/frame/state.js';
 /** Popping the shown stack (logging why). */
 type Pop = (eventDetails: NavigationBackEventDetails) => void;
 
-/** The root's options; `pop` pops the shown stack (see `NavigationDemo`). */
-export const getPropOptionsRoot = (pop: Pop) => ({
-  ...commonPropOptions,
-  onBack: [new MappedProp(pop, '[pop the stack]'), undefined] as const,
-});
-
 // The guide pages' views (see overview.tsx, parts.tsx).
 
-/** The root's options in the guide's views; `pop` pops the stack. */
-export const getPropOptionsGuideRoot = (pop: Pop) => ({
+/**
+ * The root's options in the guide's views; `pop` pops the stack, its
+ * coming to rest and its popped pages' unmounting logged.
+ */
+export const getPropOptionsGuideRoot = (pop: Pop, addLog: AddLog) => ({
   className: commonPropOptions.className,
   style: commonPropOptions.style,
   onBack: [new MappedProp(pop, '[pop the stack]'), undefined] as const,
+  onTransitionComplete: [
+    new MappedProp(
+      (
+        keys: readonly string[],
+        { reason }: NavigationTransitionCompleteDetails,
+      ) => addLog(`transition complete: ${reason}, ${keys.join(' / ')}`),
+      '[log rest]',
+    ),
+    undefined,
+  ] as const,
+  onUnmountComplete: [
+    new MappedProp(
+      (keys: readonly string[]) =>
+        addLog(`unmount complete: ${keys.join(' / ')}`),
+      '[log unmount]',
+    ),
+    undefined,
+  ] as const,
 });
 
 /** A back button's options in the guide's views (its presses logged). */
@@ -131,7 +147,7 @@ export const useNavigationControls = (
   });
 
   const [controlRoot, propsRoot, stateRoot] = usePropControl(
-    useMemo(() => getPropOptionsGuideRoot(pop), [pop]),
+    useMemo(() => getPropOptionsGuideRoot(pop, addLog), [addLog, pop]),
     { external: externalRoot, ...options('Root') },
   );
   const [controlStack, propsStack, stateStack] = usePropControl(

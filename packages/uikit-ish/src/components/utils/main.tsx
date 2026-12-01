@@ -597,6 +597,34 @@ export const useForwardedRef = <T,>(
   return ref;
 };
 
+/**
+ * A touch on `ref`'s element (while it's shown, `isShown`) its own, held
+ * as long as it goes on: its default (a long press's selection or callout,
+ * the page panned) cancelled from its start, by a listener that isn't
+ * passive (React's and Preact's touch handlers are). Held still or slowly,
+ * iOS otherwise takes it as a long press, its pointer cancelled (e.g. a
+ * swipe area's swipe, snapping back). Nothing in it is tapped (no clicks
+ * follow).
+ */
+export const useHeldTouch = (
+  ref: { current: HTMLElement | null },
+  isShown: boolean,
+): void => {
+  useLayoutEffect(() => {
+    const { current: element } = ref;
+    if (!element || !isShown) return undefined;
+    const hold = (event: TouchEvent) => {
+      if (event.cancelable) event.preventDefault();
+    };
+    element.addEventListener('touchstart', hold, { passive: false });
+    element.addEventListener('touchmove', hold, { passive: false });
+    return () => {
+      element.removeEventListener('touchstart', hold);
+      element.removeEventListener('touchmove', hold);
+    };
+  }, [isShown, ref]);
+};
+
 // How long a press waits before its glass lens shows (ms), and how far (px)
 // its pointer moves to show it at once: a quick tap (also a click, e.g. a
 // trackpad pressed down) only selects; held or dragged, the lens shows.

@@ -1422,9 +1422,9 @@ export const DrawerParts: FunctionComponent = () => (
         UI’s rule, and it can’t be configured.
       </li>
       <li>
-        A touch that moves sideways first is the swipe, and nothing scrolls
-        until it ends. A touch that moves vertically first scrolls the page, as
-        anywhere.
+        A touch on the strip is the swipe, and nothing scrolls until it ends,
+        even if it starts vertically. It holds when slow or held still too,
+        without being taken for a long press.
       </li>
       <li>
         Renders a <code>div</code> (Base UI’s <code>Drawer.SwipeArea</code>).

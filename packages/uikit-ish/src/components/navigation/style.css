@@ -146,7 +146,13 @@
     width: var(--uikit-navigation-swipe-area-width);
     inset-block: 0;
     inset-inline-start: 0;
+
+    /* (Held, no tap highlight, no callout: see main.tsx.) */
+    -webkit-tap-highlight-color: transparent;
     touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   /* A bar that stays (in the root, outside the stack, over its pages'

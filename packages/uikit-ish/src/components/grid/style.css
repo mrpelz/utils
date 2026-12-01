@@ -1199,6 +1199,12 @@
     inset: var(--uikit-grid-open-top, 0) auto auto
       var(--uikit-grid-open-left, 0);
     outline: none;
+
+    /* (A layer of its own: Safari paints composited layers (its underlay,
+       fixed; in a transformed container, e.g. a device's frame) above
+       uncomposited ones, their z-index notwithstanding: the underlay, opaque,
+       drawn over it.) */
+    transform: translateZ(0);
     translate: var(--uikit-grid-open-x, 0) var(--uikit-grid-open-y, 0);
   }
 

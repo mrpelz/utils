@@ -98,7 +98,9 @@
     /* (Also moved by its size: with nothing flexible before it to take
        its place, its margin alone wouldn't move it; with something, it's
        out of the clipped layout either way.) */
-    &[data-closed]:last-child:not(:first-child) {
+    &[data-closed]:nth-last-child(1 of [data-layout-part='column']):not(
+        :first-child
+      ) {
       margin-inline: 0 calc(-1 * var(--uikit-layout-column-closing-size, 0px));
       translate: 100%;
 
@@ -200,6 +202,66 @@
 
     .uikit-layout-root[data-separators='hidden'] > & + &::before {
       content: none;
+    }
+  }
+
+  /* Closed, swiped in (see `SwipeArea`): shown as far as it's revealed
+     (`--uikit-layout-column-reveal`, 0 to 1), following the finger (no
+     transition); let go, on or back by its own (see above). */
+  .uikit-layout-column[data-closed][data-revealing] {
+    --uikit-layout-column-hidden: calc(
+      1 - var(--uikit-layout-column-reveal, 0)
+    );
+
+    margin-inline-start: calc(
+      -1 * var(--uikit-layout-column-closing-size, 0px) *
+        var(--uikit-layout-column-hidden)
+    );
+    transition: none;
+    visibility: visible;
+
+    &:nth-last-child(1 of [data-layout-part='column']):not(:first-child) {
+      margin-inline: 0
+        calc(
+          -1 * var(--uikit-layout-column-closing-size, 0px) *
+            var(--uikit-layout-column-hidden)
+        );
+      translate: calc(100% * var(--uikit-layout-column-hidden));
+
+      &:dir(rtl) {
+        translate: calc(-100% * var(--uikit-layout-column-hidden));
+      }
+    }
+
+    .uikit-layout-root > &[data-floating] {
+      margin: 0;
+      translate: calc(-100% * var(--uikit-layout-column-hidden));
+
+      &:dir(rtl) {
+        translate: calc(100% * var(--uikit-layout-column-hidden));
+      }
+    }
+  }
+
+  /* A closed column's swipe area (see main.tsx): a strip at the layout's
+     edge it comes from (its start; a last column's, its end), over the
+     columns; its swipes its own. */
+  .uikit-layout-swipe-area {
+    position: absolute;
+    z-index: 4;
+    width: var(--uikit-layout-swipe-area-width);
+    inset-block: 0;
+    inset-inline-start: 0;
+
+    /* (Held, no tap highlight, no callout: see main.tsx.) */
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+
+    &[data-edge='end'] {
+      inset-inline: auto 0;
     }
   }
 
