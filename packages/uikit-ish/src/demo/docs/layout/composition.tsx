@@ -51,7 +51,7 @@ const closingCode = `// Whether the contacts show: the app's state, closed by a 
 const [isOpen, setIsOpen] = useState(true);
 
 <Layout.Root>
-  {/* Dragged past half its minSize: closed. */}
+  {/* Dragged below its minSize: slid out, closed past half of it. */}
   <Layout.Column
     closeOnDrag
     resizable
@@ -961,18 +961,18 @@ export const LayoutComposition: FunctionComponent = () => (
     <ul>
       <li>
         With <code>closeOnDrag</code>, dragging the divider below{' '}
-        <code>minSize</code> holds the column at that size at first. Past half
-        of it, the column closes, sliding out while you’re still dragging.
-        Dragging back past that point opens it again.
+        <code>minSize</code> slides the column out under your finger, at that
+        size. Let go past half of it, or with a fling, and it closes; otherwise
+        it slides back.
       </li>
       <li>
         Closed, it keeps the size it had when the drag started. A button in the
         other column’s bar shows it again, only while it’s closed.
       </li>
       <li>
-        <strong>Library:</strong> the hold at <code>minSize</code>, closing and
-        opening again within the drag, <code>onOpenChange</code> with its
-        reason, and the slide.
+        <strong>Library:</strong> the slide at <code>minSize</code>, closing or
+        sliding back as it’s let go, <code>onOpenChange</code> with its reason,
+        and the layout’s transition on from there.
       </li>
       <li>
         <strong>Demo:</strong> the open state and the button showing the column

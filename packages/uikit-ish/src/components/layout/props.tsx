@@ -19,10 +19,13 @@ export type LayoutColumnProps = ComponentProps<'div'> & {
    */
   clearFloating?: boolean;
   /**
-   * Resizable, closed by dragging its divider past half its `minSize` (held
-   * at its `minSize` until then); dragged back within the same drag, open
-   * again. Closed, it keeps the size it had as the drag started. Opened
-   * again by the app (see `open`).
+   * Closed by dragging its divider: dragged past its smallest size
+   * (resizable), or from the first move (not resizable: a divider of its own
+   * that only closes it), it slides out under the finger, at that size; let
+   * go past half of it (or flung out), it closes (`onOpenChange`, once, as
+   * it's let go), else it slides back. Closed, it keeps the size it had as
+   * the drag started. Opened again by the app (see `open`), or swiped in
+   * (see `Layout.SwipeArea`).
    * @default false
    */
   closeOnDrag?: boolean;

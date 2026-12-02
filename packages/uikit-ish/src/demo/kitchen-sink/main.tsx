@@ -451,6 +451,7 @@ const AppInner: FunctionComponent = () => {
       ) : (
         <Layout.Root ref={setLayoutRoot}>
           <Layout.Column
+            closeOnDrag
             floating
             aria-label="Components"
             className={browserInset}
@@ -463,8 +464,14 @@ const AppInner: FunctionComponent = () => {
               onHide={() => setIsSidebarOpen(false)}
               onSelect={openOrScrollToTop}
             />
-            {/* (Hidden: swiped in from the edge too.) */}
-            <Layout.SwipeArea />
+            {/* (Hidden: swiped in from the edge too, unless there's a page
+            to go back to, or the page on top has a stack of its own: the
+            edge's swipe goes back then, its navigation's swipe area
+            beneath this one.) */}
+            {shown.length > 1 ||
+            pages[shown.at(-1) ?? '']?.hasOwnStack ? null : (
+              <Layout.SwipeArea />
+            )}
           </Layout.Column>
           <Layout.Column
             clearFloating

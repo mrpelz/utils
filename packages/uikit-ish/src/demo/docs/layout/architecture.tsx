@@ -133,16 +133,31 @@ export const LayoutArchitecture: FunctionComponent = () => (
         size is read from its box when a drag starts.
       </li>
       <li>
-        With <code>closeOnDrag</code>, a drag that goes past half the minimum
-        closes the column, and coming back past that point opens it again. The
-        divider reports each change through <code>onOpenChange</code>, with the
-        reason <code>divider-drag</code>. Closing also puts back the size from
-        when the drag started.
+        With <code>closeOnDrag</code>, a drag below the minimum slides the
+        column out under your finger, at its minimum. It uses the same reveal as
+        a swipe area (<code>--uikit-layout-column-reveal</code>, see Swiping a
+        column in below), just in the other direction. Dragging back above the
+        minimum resizes it again.
       </li>
       <li>
-        A closed column is inert, but not while the drag that closed it is still
-        going on. Otherwise its divider would lose the pointer, and the column
-        couldn’t open again within the same drag.
+        A column with <code>closeOnDrag</code> that isn’t resizable still gets a
+        divider, but one that only closes it. It slides the column out from the
+        first move, at its size. The divider has no keys and no value for
+        assistive technology, since it doesn’t resize anything.
+      </li>
+      <li>
+        Let go past half of the size it slides at, or faster than 0.3px per
+        millisecond outward, and the column closes: <code>onOpenChange</code> is
+        called once, with <code>divider-drag</code>, and the layout’s own
+        transition carries on from where your finger left it. Otherwise it
+        slides back. Closing also puts back the size from when the drag started.
+      </li>
+      <li>
+        Any column with a divider (<code>data-divided</code>) sits above the
+        next one, so the divider’s hit area can overhang it. That hit area is
+        10px wide, or 28px for a touch (<code>pointer: coarse</code>), centered
+        on the hairline. A touch on a divider is its own from its start, as on a
+        swipe area, so iOS doesn’t take a slow drag for a long press.
       </li>
     </ul>
 

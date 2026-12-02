@@ -49,12 +49,14 @@
        one above the next (its divider overhangs it). */
     isolation: isolate;
 
-    &[data-resizable] {
+    /* (With a divider (`data-divided`: resizable, or closed by dragging):
+       above the next, its divider overhanging it.) */
+    &[data-divided] {
       z-index: 1;
     }
 
-    /* (Over a later resizable one too: its divider over that one's.) */
-    &[data-resizable]:has(~ [data-resizable]) {
+    /* (Over a later one with a divider too: its divider over that one's.) */
+    &[data-divided]:has(~ [data-divided]) {
       z-index: 2;
     }
 
@@ -205,14 +207,19 @@
     }
   }
 
-  /* Closed, swiped in (see `SwipeArea`): shown as far as it's revealed
-     (`--uikit-layout-column-reveal`, 0 to 1), following the finger (no
-     transition); let go, on or back by its own (see above). */
-  .uikit-layout-column[data-closed][data-revealing] {
+  /* Revealed under a finger (see main.tsx's `startReveal`): closed, swiped
+     in by its swipe area; open, slid out by its divider. Shown as far as
+     it's revealed (`--uikit-layout-column-reveal`, 0 to 1), at the size it
+     slides at (`--uikit-layout-column-closing-size`), following the finger
+     (no transition); let go, on or back by its own (see above). */
+  .uikit-layout-root > .uikit-layout-column[data-revealing] {
     --uikit-layout-column-hidden: calc(
       1 - var(--uikit-layout-column-reveal, 0)
     );
 
+    min-width: var(--uikit-layout-column-closing-size, 0);
+    max-width: none;
+    flex: 0 0 var(--uikit-layout-column-closing-size, 0px);
     margin-inline-start: calc(
       -1 * var(--uikit-layout-column-closing-size, 0px) *
         var(--uikit-layout-column-hidden)
@@ -233,7 +240,7 @@
       }
     }
 
-    .uikit-layout-root > &[data-floating] {
+    &[data-floating] {
       margin: 0;
       translate: calc(-100% * var(--uikit-layout-column-hidden));
 
@@ -275,13 +282,21 @@
     outline: none;
     touch-action: none;
 
+    /* (A touch's: wider, easier to catch, over 14px of the column on either
+       side.) */
+    @media (pointer: coarse) {
+      width: 28px;
+      inset-inline-end: -14px;
+    }
+
+    /* (Its line in its middle, the hairline's place.) */
     &::after {
       position: absolute;
       width: 2px;
       background-color: var(--color-ui-primary);
       content: '';
       inset-block: 0;
-      inset-inline-start: 4px;
+      inset-inline-start: calc(50% - 1px);
       opacity: 0;
       transition: opacity 150ms;
     }

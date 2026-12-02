@@ -96,13 +96,13 @@ export const layoutColumnRows: readonly PropRow[] = [
     'closeOnDrag',
     'boolean',
     code('false'),
-    'For a resizable column: dragging its divider below minSize holds it there at first; past half of minSize, it closes, and dragging back opens it again. Closed, it keeps the size it had when the drag started. Your app opens it again, for example with a button.',
+    'Lets its divider close the column. For a resizable column, dragging below minSize slides it out under your finger at minSize. A column that isn’t resizable gets a divider that only closes it, and it slides out from the first move, at its size. Let go past half of that, or with a fling, and it closes; otherwise it slides back. Closed, it keeps the size it had when the drag started. Your app opens it again, for example with a button, or a Layout.SwipeArea swipes it in.',
   ],
   [
     'onOpenChange',
     '(open: boolean, details: { event, reason: "divider-drag" | "swipe" }) => void',
     undefined,
-    'Called as its divider closes or opens it (see closeOnDrag), or as its swipe area opens it (swipe, see Layout.SwipeArea). When it’s controlled (open), your app follows it.',
+    'Called as its divider closes it (divider-drag, once, as the drag is let go; see closeOnDrag), or as its swipe area opens it (swipe, see Layout.SwipeArea). When it’s controlled (open), your app follows it.',
   ],
   [
     'floating',

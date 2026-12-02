@@ -77,7 +77,6 @@ const flingWindow = 100;
 type ColumnContextValue = {
   /** Its element, once it's mounted (for its swipe area's place). */
   element: HTMLDivElement | null;
-  isFloating: boolean;
   isOpen: boolean;
   /** Its smallest size (px): its size open, without one given. */
   minSize: number;
@@ -279,32 +278,148 @@ const useOpenTransition = (
 };
 
 /**
- * A resizable column's divider, at its end: a 10px hit area over the
- * hairline (a keyboard-focusable separator), dragged (or its keys) to
- * resize it; with `closeOnDrag`, dragged past half its smallest size to
- * close it (see `LayoutColumnProps`).
+ * A column revealed under a finger (`data-revealing`, see style.css):
+ * shown as far as `--uikit-layout-column-reveal` (0 to 1) says, at `size`
+ * (`--uikit-layout-column-closing-size`), following it (no transition);
+ * slid in by its swipe area, or out by its divider. A floating one's
+ * layout's floating size following, for the columns clear of it.
+ */
+const startReveal = (column: HTMLElement, size: number) => {
+  const layout = column.parentElement;
+  if (layout) delete layout.dataset.transitioning;
+  column.style.setProperty(
+    '--uikit-layout-column-closing-size',
+    `${String(size)}px`,
+  );
+  column.dataset.revealing = '';
+};
+
+/** How far a revealed column shows (see `startReveal`), 0 to 1. */
+const reveal = (column: HTMLElement, amount: number, size: number) => {
+  column.style.setProperty('--uikit-layout-column-reveal', String(amount));
+  const layout = column.parentElement;
+  if (layout && Object.hasOwn(column.dataset, 'floating')) {
+    layout.style.setProperty(
+      '--uikit-layout-floating-size',
+      `${String(Math.round(amount * size))}px`,
+    );
+  }
+};
+
+/**
+ * A revealed column let go (see `startReveal`): shown (`isShown`) or not,
+ * its layout transitioning meanwhile (on from where the finger left it,
+ * see style.css). Its state changing (`wasShown` another), `change` does
+ * it (its own transition following, see `useOpenTransition`); otherwise
+ * back where it was, its layout's floating size too.
+ */
+const endReveal = (
+  column: HTMLElement,
+  {
+    isShown,
+    size,
+    wasShown,
+  }: Record<'isShown' | 'wasShown', boolean> & {
+    size: number;
+  },
+  change: () => void,
+) => {
+  const layout = column.parentElement;
+  if (!layout) return;
+  layout.toggleAttribute('data-transitioning', true);
+  delete column.dataset.revealing;
+  column.style.removeProperty('--uikit-layout-column-reveal');
+  if (isShown !== wasShown) {
+    change();
+    return;
+  }
+  // (Back open: its size as it slid unused, as it'd close (see
+  // `useOpenTransition`).)
+  if (isShown) {
+    column.style.removeProperty('--uikit-layout-column-closing-size');
+  }
+  // (A floating one's: its visible part, frame by frame, as it goes back,
+  // the columns clear of it following, as `useFloatingSize` follows it.)
+  const isFloating = Object.hasOwn(column.dataset, 'floating');
+  const publish = (value: number) =>
+    layout.style.setProperty(
+      '--uikit-layout-floating-size',
+      `${String(value)}px`,
+    );
+  requestAnimationFrame(function follow() {
+    if (Object.hasOwn(column.dataset, 'revealing')) return;
+    if (column.getAnimations().length > 0) {
+      if (isFloating) publish(visibleSize(column, layout));
+      requestAnimationFrame(follow);
+      return;
+    }
+    if (isFloating) publish(isShown ? size : 0);
+    delete layout.dataset.transitioning;
+  });
+};
+
+/**
+ * A finger's moves (time, how far revealed) let go: whether it ends
+ * shown, past half (`isPastHalf`, by its last) or flung towards it (faster
+ * than `flingVelocity` over the last `flingWindow`, at `size`); from
+ * hidden, towards shown (`towards` 1), or from shown, towards hidden (-1).
+ */
+const isFlungOrPast = (
+  moves: readonly (readonly [number, number])[],
+  size: number,
+  towards: 1 | -1,
+) => {
+  const now = performance.now();
+  const last = moves.at(-1)?.[1] ?? 0;
+  const first = moves.find(([time]) => now - time < flingWindow);
+  const velocity = first
+    ? (((last - first[1]) * size) / Math.max(now - first[0], 1)) * towards
+    : 0;
+  const isPastHalf = towards === 1 ? last > 0.5 : last < 0.5;
+  return isPastHalf || velocity > flingVelocity;
+};
+
+/**
+ * A column's divider, at its end: a hit area over the hairline (10px; a
+ * coarse pointer's, 28px, see style.css). Resizable (`resizable`), a
+ * keyboard-focusable separator, dragged (or its keys) to resize it, down
+ * to its smallest size. With `closeOnDrag`, dragged further it slides out
+ * under the finger (resizable: at its smallest size; not resizable, a
+ * divider that only closes it: at its size, from the first move), let go
+ * past half of it (or flung out) closing it (its `onOpenChange`), else
+ * back (see `startReveal`). Its touch its own, held or slow too (see
+ * `useHeldTouch`).
  */
 const Divider: FunctionComponent<{
   closeOnDrag: boolean;
-  isDragging: boolean;
   maxSize: number;
   minSize: number;
-  onDraggingChange: (isDragging: boolean) => void;
   onOpenChange: (open: boolean, event: PointerEvent<HTMLDivElement>) => void;
   onResize: (size: number) => void;
+  resizable: boolean;
   size: number | undefined;
 }> = ({
   closeOnDrag,
-  isDragging,
   maxSize,
   minSize,
-  onDraggingChange,
   onOpenChange,
   onResize,
+  resizable,
   size,
 }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useHeldTouch(ref, true);
+  // (Dragged: its line shown, see style.css.)
+  const [isDragging, setIsDragging] = useState(false);
   const dragRef = useRef<
-    | { isClosed: boolean; pointerId: number; size: number; x: number }
+    | {
+        /** Sliding out: the size it slides at (see `startReveal`). */
+        at: number | undefined;
+        moves: [number, number][];
+        pointerId: number;
+        size: number;
+        x: number;
+      }
     | undefined
   >(undefined);
 
@@ -312,67 +427,143 @@ const Divider: FunctionComponent<{
   const sizeOf = (divider: HTMLElement) =>
     size ?? divider.parentElement?.getBoundingClientRect().width ?? minSize;
 
+  // Its drag moved: resized (down to its smallest size), or slid out
+  // beyond (with `closeOnDrag`), or back.
+  const drag = (divider: HTMLElement, clientX: number) => {
+    const { current: dragged } = dragRef;
+    const column = divider.parentElement;
+    if (!dragged || !column) return;
+    const next = dragged.size + (clientX - dragged.x) * towardsEnd(divider);
+    const isSliding = closeOnDrag && (!resizable || next < minSize);
+    if (!isSliding) {
+      // (Back from sliding: shown as it was, at once.)
+      if (dragged.at !== undefined) {
+        dragged.at = undefined;
+        delete column.dataset.revealing;
+        column.style.removeProperty('--uikit-layout-column-reveal');
+      }
+      if (resizable) onResize(next);
+      return;
+    }
+    if (dragged.at === undefined) {
+      dragged.at = resizable ? minSize : dragged.size;
+      dragged.moves = [];
+      if (resizable) onResize(minSize);
+      startReveal(column, dragged.at);
+    }
+    const amount = clamp(next / dragged.at, 0, 1);
+    dragged.moves = [...dragged.moves.slice(-8), [performance.now(), amount]];
+    reveal(column, amount, dragged.at);
+  };
+
+  // Let go: slid out past half (or flung out), closed (resizable, its size
+  // as the drag started kept, for when it opens again); else back.
+  const end = (event: PointerEvent<HTMLDivElement>) => {
+    const { current: dragged } = dragRef;
+    if (dragged?.pointerId !== event.pointerId) return;
+    dragRef.current = undefined;
+    setIsDragging(false);
+    const column = event.currentTarget.parentElement;
+    if (dragged.at === undefined || !column) return;
+    const isClosing =
+      event.type !== 'pointercancel' &&
+      isFlungOrPast(dragged.moves, dragged.at, -1);
+    endReveal(
+      column,
+      { isShown: !isClosing, size: dragged.at, wasShown: true },
+      () => {
+        if (resizable) onResize(dragged.size);
+        onOpenChange(false, event);
+      },
+    );
+  };
+
+  // (Resizing it: its size, its range, its keys; closing it alone, none.)
+  const resizing = resizable
+    ? {
+        'aria-valuemax': Number.isFinite(maxSize) ? maxSize : undefined,
+        'aria-valuemin': minSize,
+        'aria-valuenow': size,
+        onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
+          const step = event.shiftKey ? keyStepLarge : keyStep;
+          const direction = towardsEnd(event.currentTarget);
+          const current = sizeOf(event.currentTarget);
+          const sizes: Record<string, number> = {
+            ArrowLeft: current - step * direction,
+            ArrowRight: current + step * direction,
+            End: maxSize,
+            Home: minSize,
+          };
+          const next = sizes[event.key];
+          if (next === undefined || !Number.isFinite(next)) return;
+          event.preventDefault();
+          onResize(next);
+        },
+        tabIndex: 0,
+      }
+    : {};
+
   return (
     <div
+      ref={ref}
       aria-orientation="vertical"
-      aria-valuemax={Number.isFinite(maxSize) ? maxSize : undefined}
-      aria-valuemin={minSize}
-      aria-valuenow={size}
       className="uikit-layout-divider"
       data-dragging={isDragging ? '' : undefined}
       data-layout-part="divider"
+      data-resizable={resizable ? '' : undefined}
       role="separator"
-      tabIndex={0}
-      onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-        const step = event.shiftKey ? keyStepLarge : keyStep;
-        const direction = towardsEnd(event.currentTarget);
-        const current = sizeOf(event.currentTarget);
-        const sizes: Record<string, number> = {
-          ArrowLeft: current - step * direction,
-          ArrowRight: current + step * direction,
-          End: maxSize,
-          Home: minSize,
-        };
-        const next = sizes[event.key];
-        if (next === undefined || !Number.isFinite(next)) return;
-        event.preventDefault();
-        onResize(next);
-      }}
-      onLostPointerCapture={() => {
-        dragRef.current = undefined;
-        onDraggingChange(false);
-      }}
+      {...resizing}
+      onLostPointerCapture={end}
+      onPointerCancel={end}
+      onPointerUp={end}
       onPointerDown={(event: PointerEvent<HTMLDivElement>) => {
         if (event.button !== 0) return;
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
         dragRef.current = {
-          isClosed: false,
+          at: undefined,
+          moves: [],
           pointerId: event.pointerId,
           size: sizeOf(event.currentTarget),
           x: event.clientX,
         };
-        onDraggingChange(true);
+        setIsDragging(true);
       }}
       onPointerMove={(event: PointerEvent<HTMLDivElement>) => {
-        const { current: drag } = dragRef;
-        if (drag?.pointerId !== event.pointerId) return;
-        const moved =
-          (event.clientX - drag.x) * towardsEnd(event.currentTarget);
-        const next = drag.size + moved;
-        // (Past half its smallest size: closed, its size as the drag
-        // started; back again, open, at its smallest size or more.)
-        const isPast = closeOnDrag && next < minSize / 2;
-        if (isPast !== drag.isClosed) {
-          drag.isClosed = isPast;
-          if (isPast) onResize(drag.size);
-          onOpenChange(!isPast, event);
-        }
-        if (!isPast) onResize(next);
+        if (dragRef.current?.pointerId !== event.pointerId) return;
+        drag(event.currentTarget, event.clientX);
       }}
     />
   );
 };
+
+/** A data attribute's value for a flag: set, present (empty). */
+const flag = (isSet: boolean) => (isSet ? '' : undefined);
+
+/** A column's flags, as its data attributes (set: present, empty). */
+const columnFlagsOf = ({
+  clearFloating,
+  divided,
+  floating,
+  isClosed,
+  moving,
+  resizable,
+}: Record<
+  | 'clearFloating'
+  | 'divided'
+  | 'floating'
+  | 'isClosed'
+  | 'moving'
+  | 'resizable',
+  boolean
+>) => ({
+  'data-clear-floating': flag(clearFloating),
+  'data-closed': flag(isClosed),
+  'data-divided': flag(divided),
+  'data-floating': flag(floating),
+  'data-moving': flag(moving),
+  'data-resizable': flag(resizable),
+});
 
 /** A column side by side: sized (resizable), or sharing the free space. */
 const Column = forwardRef<HTMLDivElement, LayoutColumnProps>(
@@ -404,7 +595,8 @@ const Column = forwardRef<HTMLDivElement, LayoutColumnProps>(
     const isMoving = useOpenTransition(ref, isOpen);
     const [ownSize, setOwnSize] = useState(defaultSize);
     const size = controlledSize ?? ownSize;
-    const [isDragging, setIsDragging] = useState(false);
+    // (A divider: resizable, or closed by dragging it alone.)
+    const hasDivider = resizable || closeOnDrag;
 
     const resize = (next: number) => {
       const clamped = clamp(Math.round(next), minSize, maxSize);
@@ -425,7 +617,6 @@ const Column = forwardRef<HTMLDivElement, LayoutColumnProps>(
     const [element, setElement] = useState<HTMLDivElement | null>(null);
     const columnContext: ColumnContextValue = {
       element,
-      isFloating: floating,
       isOpen,
       minSize,
       open: (event) => setOpen(true, event, 'swipe'),
@@ -457,28 +648,28 @@ const Column = forwardRef<HTMLDivElement, LayoutColumnProps>(
               ref.current = node;
               setElement(node);
             }}
-            data-clear-floating={clearFloating ? '' : undefined}
-            data-closed={isOpen ? undefined : ''}
-            data-floating={floating ? '' : undefined}
             data-layout-part="column"
-            data-moving={isMoving ? '' : undefined}
-            data-resizable={resizable ? '' : undefined}
-            // (Closed by a drag still going on: not inert until it ends, its
-            // divider still dragged (and so it may open again).)
-            inert={!isOpen && !isDragging}
+            {...columnFlagsOf({
+              clearFloating,
+              divided: hasDivider,
+              floating,
+              isClosed: !isOpen,
+              moving: isMoving,
+              resizable,
+            })}
+            inert={!isOpen}
             style={columnStyle}
             {...props}
             className={cn('uikit-layout-column', className)}
           >
             {children}
-            {resizable ? (
+            {hasDivider ? (
               <Divider
                 closeOnDrag={closeOnDrag}
-                isDragging={isDragging}
                 maxSize={maxSize}
                 minSize={minSize}
+                resizable={resizable}
                 size={size}
-                onDraggingChange={setIsDragging}
                 onOpenChange={setOpen}
                 onResize={resize}
               />
@@ -537,67 +728,20 @@ const SwipeArea = forwardRef<HTMLDivElement, LayoutSwipeAreaProps>(
     useHeldTouch(ref, isShown);
 
     if (!column?.element || column.isOpen || !root) return null;
-    const { isFloating } = column;
-    // (Its layout, for what's set on it: read from its column, not held.)
-    const layoutOf = () => columnRef.current?.parentElement ?? undefined;
-
-    // How far it's revealed, 0 to 1 (its layout's floating size, for the
-    // columns clear of a floating one, following).
-    const reveal = (amount: number) => {
-      const { current: element } = columnRef;
-      if (!element) return;
-      element.style.setProperty('--uikit-layout-column-reveal', String(amount));
-      const layout = layoutOf();
-      if (isFloating && layout) {
-        layout.style.setProperty(
-          '--uikit-layout-floating-size',
-          `${String(Math.round(amount * (swipeRef.current?.size ?? 0)))}px`,
-        );
-      }
-    };
-    // Let go: on (opened, its own transition from here, see style.css) or
-    // back, its layout transitioning meanwhile.
-    const release = (
-      event: PointerEvent<HTMLDivElement>,
-      isOpening: boolean,
-    ) => {
-      const { current: element } = columnRef;
-      const layout = layoutOf();
-      if (!element || !layout) return;
-      layout.toggleAttribute('data-transitioning', true);
-      delete element.dataset.revealing;
-      element.style.removeProperty('--uikit-layout-column-reveal');
-      if (isOpening) {
-        column.open(event);
-        return;
-      }
-      if (isFloating) {
-        layout.style.setProperty('--uikit-layout-floating-size', '0px');
-      }
-      requestAnimationFrame(() => {
-        Promise.allSettled(
-          element.getAnimations().map(({ finished }) => finished),
-        ).then(() => {
-          if (!Object.hasOwn(element.dataset, 'revealing')) {
-            delete layout.dataset.transitioning;
-          }
-        });
-      });
-    };
+    // Let go: past half (or flung in), opened (on from where it is, see
+    // `endReveal`); else back.
     const end = (event: PointerEvent<HTMLDivElement>) => {
       const { current: swipe } = swipeRef;
-      if (swipe?.pointerId !== event.pointerId) return;
+      const { current: element } = columnRef;
+      if (swipe?.pointerId !== event.pointerId || !element) return;
       swipeRef.current = undefined;
-      const now = performance.now();
-      const last = swipe.moves.at(-1)?.[1] ?? 0;
-      const first = swipe.moves.find(([time]) => now - time < flingWindow);
-      const velocity = first
-        ? ((last - first[1]) * swipe.size) / Math.max(now - first[0], 1)
-        : 0;
-      release(
-        event,
+      const isOpening =
         event.type !== 'pointercancel' &&
-          (last > 0.5 || velocity > flingVelocity),
+        isFlungOrPast(swipe.moves, swipe.size, 1);
+      endReveal(
+        element,
+        { isShown: isOpening, size: swipe.size, wasShown: false },
+        () => column.open(event),
       );
     };
 
@@ -630,29 +774,24 @@ const SwipeArea = forwardRef<HTMLDivElement, LayoutSwipeAreaProps>(
           const size =
             column.size ??
             (Number.isFinite(closing) ? closing : column.minSize);
-          element.style.setProperty(
-            '--uikit-layout-column-closing-size',
-            `${String(size)}px`,
-          );
           swipeRef.current = {
             moves: [[performance.now(), 0]],
             pointerId: event.pointerId,
             size,
             x: event.clientX,
           };
-          const layout = layoutOf();
-          if (layout) delete layout.dataset.transitioning;
-          element.dataset.revealing = '';
-          reveal(0);
+          startReveal(element, size);
+          reveal(element, 0, size);
         }}
         onPointerMove={(event: PointerEvent<HTMLDivElement>) => {
           const { current: swipe } = swipeRef;
-          if (swipe?.pointerId !== event.pointerId) return;
+          const { current: element } = columnRef;
+          if (swipe?.pointerId !== event.pointerId || !element) return;
           const direction = towardsEnd(root) * (edge === 'end' ? -1 : 1);
           const moved = (event.clientX - swipe.x) * direction;
           const amount = clamp(moved / swipe.size, 0, 1);
           swipe.moves = [...swipe.moves.slice(-8), [performance.now(), amount]];
-          reveal(amount);
+          reveal(element, amount, swipe.size);
         }}
       />,
       root,
