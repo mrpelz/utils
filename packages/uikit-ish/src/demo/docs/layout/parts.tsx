@@ -290,7 +290,7 @@ const SwipeAreaPart: FunctionComponent = () => {
   const [controlSwipeArea, propsSwipeArea, stateSwipeArea] = usePropControl(
     propOptionsGuideSwipeArea,
     {
-      emphasize: 'outline',
+      emphasize: 'overlay',
       external: provided[5],
       isOpen: true,
       title: 'Layout.SwipeArea',
