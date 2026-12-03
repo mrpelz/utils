@@ -270,7 +270,7 @@ const ColumnPart: FunctionComponent = () => {
  * edge.
  */
 const SwipeAreaPart: FunctionComponent = () => {
-  const id = 'layout-parts-swipe-area';
+  const id = 'layout-parts-swipearea';
   const [log, addLog] = useLog();
   const [isOpen, setIsOpen] = useState(false);
   const { controls, keySecond, propsFirst, propsRoot, propsSecond, state } =
@@ -507,7 +507,7 @@ export const LayoutParts: FunctionComponent = () => (
     <PropsTable rows={layoutColumnRows} />
 
     <Heading
-      id="layout-swipe-area"
+      id="layout-swipearea"
       level={2}
     >
       <code>Layout.SwipeArea</code>
