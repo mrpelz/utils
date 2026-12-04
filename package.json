@@ -28,14 +28,13 @@
     },
     "cross-spawn": "7.1.2",
     "dompurify": "3.5.1",
-    "eslint": "10.12.0",
     "postcss-calc": "11.2.3",
-    "serialize-javascript": "7.1.2",
+    "serialize-javascript": "7.1.4",
     "stylelint": "18.1.0",
     "stylelint-order": "8.1.2"
   },
   "devDependencies": {
-    "@mrpelz/boilerplate-common": "16.5.3"
+    "@mrpelz/boilerplate-common": "16.5.4"
   },
   "packageManager": "npm@11.14.1+sha512.6a8a4d67478497a2dbc6815cad72e64c43f33413717e242756047d466241ab39bee61e691683a64658e94496ec5f1a1c05e4a5ec62dcc773280dfd949443a367",
   "devEngines": {
