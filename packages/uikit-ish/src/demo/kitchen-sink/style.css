@@ -96,15 +96,20 @@
       #ff375f
     );
     place-items: center;
+  }
 
-    /* Motion reduced (see the library's styles.css). */
-    :where([data-uikit-reduced-motion='true'])
-      &:not(:where([data-uikit-reduced-motion='false']) *) {
+  /* Motion reduced (see the library's styles.css). */
+  @scope ([data-uikit-reduced-motion='true'])
+    to ([data-uikit-settings]:not([data-uikit-reduced-motion='true'])) {
+    .kitchen-sink-live:where(:scope, :scope *) {
       animation: none;
     }
+  }
 
-    @media (prefers-reduced-motion: reduce) {
-      &:not(:where([data-uikit-reduced-motion='false']) *) {
+  @media (prefers-reduced-motion: reduce) {
+    @scope ([data-uikit-settings]:not([data-uikit-reduced-motion]))
+      to ([data-uikit-settings][data-uikit-reduced-motion]) {
+      .kitchen-sink-live:where(:scope, :scope *) {
         animation: none;
       }
     }

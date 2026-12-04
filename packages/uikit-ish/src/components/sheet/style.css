@@ -669,20 +669,25 @@
   .uikit-sheet-popup[data-snap] {
     --uikit-sheet-slide: 500ms cubic-bezier(0.32, 0.72, 0, 1);
 
-    /* Motion reduced (see styles.css): open at once. */
-    :where([data-uikit-reduced-motion='true'])
-      &:not(:where([data-uikit-reduced-motion='false']) *) {
-      --uikit-sheet-slide: 0s;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      &:where([data-uikit-settings], [data-uikit-settings] *):not(:where([data-uikit-reduced-motion='false']) *) {
-        --uikit-sheet-slide: 0s;
-      }
-    }
-
     &:not([data-ending-style]) {
       transition: none;
+    }
+  }
+
+  /* Motion reduced (see styles.css): opened at once. */
+  @scope ([data-uikit-reduced-motion='true'])
+    to ([data-uikit-settings]:not([data-uikit-reduced-motion='true'])) {
+    .uikit-sheet-popup[data-snap]:where(:scope, :scope *) {
+      --uikit-sheet-slide: 0s;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    @scope ([data-uikit-settings]:not([data-uikit-reduced-motion]))
+      to ([data-uikit-settings][data-uikit-reduced-motion]) {
+      .uikit-sheet-popup[data-snap]:where(:scope, :scope *) {
+        --uikit-sheet-slide: 0s;
+      }
     }
   }
 

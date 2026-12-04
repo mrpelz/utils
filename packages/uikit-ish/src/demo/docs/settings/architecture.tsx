@@ -12,19 +12,23 @@ import { publicUrl } from '../../tooling/public-url.js';
 // `/settings/architecture`: how Settings is built, and what flows into it.
 
 const cssCode = `/* A stylesheet following a setting: a provider's attribute (its own, or
-   its portal's), the nearest false within a true winning… */
-:where([data-uikit-reduced-motion='true'])
-  .uikit-sheet-popup:not(:where([data-uikit-reduced-motion='false']) *) {
-  --uikit-sheet-slide: 0s;
+   its portal's), from the provider that turns it on up to a provider
+   inside that sets something else… */
+@scope ([data-uikit-reduced-motion='true'])
+  to ([data-uikit-settings]:not([data-uikit-reduced-motion='true'])) {
+  .uikit-sheet-popup:where(:scope, :scope *) {
+    --uikit-sheet-slide: 0s;
+  }
 }
 
-/* …else the system's, by its media query, inside a provider only (not a
-   style query: those don't apply on iOS). */
+/* …else the system's, by its media query, inside a provider that sets
+   nothing (not a style query: those don't apply on iOS). */
 @media (prefers-reduced-motion: reduce) {
-  .uikit-sheet-popup:where([data-uikit-settings] *):not(
-      :where([data-uikit-reduced-motion='false']) *
-    ) {
-    --uikit-sheet-slide: 0s;
+  @scope ([data-uikit-settings]:not([data-uikit-reduced-motion]))
+    to ([data-uikit-settings][data-uikit-reduced-motion]) {
+    .uikit-sheet-popup:where(:scope, :scope *) {
+      --uikit-sheet-slide: 0s;
+    }
   }
 }`;
 
@@ -107,9 +111,11 @@ export const SettingsArchitecture: FunctionComponent = () => (
       </li>
       <li>
         Rules that switch something on or off by an attribute, such as opaque
-        glass or no transitions, can’t tell which provider is nearest. A
-        provider that turns a setting off inside one that turns it on wins, but
-        one that turns it on again inside that doesn’t.
+        glass or no transitions, use <code>@scope</code>. Each provider writes
+        the settings that apply inside it, so a scope starts at the provider
+        that turns a setting on and ends at the next provider inside it that
+        sets something else or resets it. The nearest provider wins, however
+        deeply they’re nested.
       </li>
       <li>
         The app tint is set again there too, from your <code>--uikit-tint</code>{' '}

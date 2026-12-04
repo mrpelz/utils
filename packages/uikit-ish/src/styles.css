@@ -688,63 +688,59 @@
     text-decoration: none;
   }
 
-  :where([data-uikit-differentiate-without-color='true'])
+  /* State told without color alone (see Settings): links underlined. The
+     nearest provider's (its attribute, and its portals'), by its scope
+     (see below). */
+  @scope ([data-uikit-differentiate-without-color='true'])
+    to ([data-uikit-settings]:not([data-uikit-differentiate-without-color='true'])) {
     :where(
-      .uikit-typography,
-      .uikit-list-text,
-      .uikit-list-block,
-      .uikit-list-footer,
-      .uikit-alert-description,
-      .uikit-text-field-description
-    )
-    :where(a:any-link):not(
-      :where([data-uikit-differentiate-without-color='false']) *
-    ) {
-    text-decoration: underline;
+        .uikit-typography,
+        .uikit-list-text,
+        .uikit-list-block,
+        .uikit-list-footer,
+        .uikit-alert-description,
+        .uikit-text-field-description
+      )
+      :where(a:any-link):where(:scope, :scope *) {
+      text-decoration: underline;
+    }
   }
 
   /* Motion reduced (see Settings): no transitions anywhere, everything
      changing at once (scripts' animations and scrolls too, see
      `reducedMotionOf`); what a finger drags still follows it (a page
-     swiped back finishing its slide as it's let go, see Navigation). Overridden
-     by a provider: by the attribute it sets (and its portals), the
-     nearest `false` within a `true` winning (a `true` again within that,
-     not); else the system's, by its media query, within a provider only
-     (none outside one). Attributes, not style queries: those don't apply
-     on iOS (the guide's iOS Quirks page). Any other rule following a
-     setting: the same two selectors (e.g. Sheet's slide). */
-  [data-uikit-reduced-motion='true']
-    :not(
-      [data-uikit-reduced-motion='false'],
-      [data-uikit-reduced-motion='false'] *
-    ),
-  [data-uikit-reduced-motion='true']
-    :not(
-      [data-uikit-reduced-motion='false'],
-      [data-uikit-reduced-motion='false'] *
-    )::before,
-  [data-uikit-reduced-motion='true']
-    :not(
-      [data-uikit-reduced-motion='false'],
-      [data-uikit-reduced-motion='false'] *
-    )::after {
-    transition: none !important;
+     swiped back finishing its slide as it's let go, see Navigation). The
+     nearest provider's: by the attribute it sets (and its portals'; a
+     nested one's, its outer one's overrides with its own on top, so the
+     nearest one's is the one that counts), its scope ending at a provider
+     within it that sets another (or resets it); else the system's, by its
+     media query, within a provider setting none only (none outside one).
+     Attributes, not style queries: those don't apply on iOS (the guide's
+     iOS Quirks page). Any other rule following a setting: the same two
+     scopes (e.g. Sheet's slide). */
+  @scope ([data-uikit-reduced-motion='true'])
+    to ([data-uikit-settings]:not([data-uikit-reduced-motion='true'])) {
+    :scope,
+    :scope *,
+    :scope::before,
+    :scope *::before,
+    :scope::after,
+    :scope *::after {
+      transition: none !important;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :where([data-uikit-settings], [data-uikit-settings] *):not(
-        [data-uikit-reduced-motion='false'],
-        [data-uikit-reduced-motion='false'] *
-      ),
-    :where([data-uikit-settings], [data-uikit-settings] *):not(
-        [data-uikit-reduced-motion='false'],
-        [data-uikit-reduced-motion='false'] *
-      )::before,
-    :where([data-uikit-settings], [data-uikit-settings] *):not(
-        [data-uikit-reduced-motion='false'],
-        [data-uikit-reduced-motion='false'] *
-      )::after {
-      transition: none !important;
+    @scope ([data-uikit-settings]:not([data-uikit-reduced-motion]))
+      to ([data-uikit-settings][data-uikit-reduced-motion]) {
+      :scope,
+      :scope *,
+      :scope::before,
+      :scope *::before,
+      :scope::after,
+      :scope *::after {
+        transition: none !important;
+      }
     }
   }
 

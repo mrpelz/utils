@@ -151,12 +151,14 @@
     font-weight: round(down, calc(var(--font-ui-caption1-weight) + var(--uikit-font-weight-boost, 0)), 100);
     letter-spacing: var(--font-ui-caption1-tracking);
     line-height: var(--font-ui-caption1-line-height);
+  }
 
-    /* State told without color alone (see Settings; its attribute, see
-       styles.css): an exclamation mark in a circle before it, in its
-       color, at its text's size. */
-    :where([data-uikit-differentiate-without-color='true'])
-      &:not(:where([data-uikit-differentiate-without-color='false']) *)::before {
+  /* State told without color alone (see Settings; its attribute, see
+     styles.css's reduced motion): an exclamation mark in a circle before
+     it, in its color, at its text's size. */
+  @scope ([data-uikit-differentiate-without-color='true'])
+    to ([data-uikit-settings]:not([data-uikit-differentiate-without-color='true'])) {
+    .uikit-text-field-error:where(:scope, :scope *)::before {
       display: inline-block;
       width: 1.1em;
       height: 1.1em;

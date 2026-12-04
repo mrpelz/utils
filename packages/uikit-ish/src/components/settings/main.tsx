@@ -377,8 +377,9 @@ const booleanAttribute = (value: boolean | undefined) =>
 
 /**
  * The settings the stylesheets follow, as attributes on an element (see
- * styles.css; the nearest one's wins): those given (a provider's
- * overrides, or its portal's), `false` too (within an outer `true`).
+ * styles.css; the nearest one's wins, by `@scope`): those given (a
+ * provider's overrides, its outer one's with its own on top, or its
+ * portal's), `false` too (ending an outer `true`'s scope).
  */
 const attributesOf = (values: Partial<SettingsValues>) => ({
   'data-uikit-bold-text': booleanAttribute(values.boldText),

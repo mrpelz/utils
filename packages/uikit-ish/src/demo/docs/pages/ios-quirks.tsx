@@ -13,18 +13,23 @@ import { PageShell } from './shell.js';
 // iOS's quirks that shape the library (each found on a device), why they
 // happen as far as we know, and what an app and the library do about them.
 
-const reducedMotionCode = `/* A provider's override (and its portals'), the nearest false within a
-   true winning; else the system's, inside a provider only. */
-:where([data-uikit-reduced-motion='true'])
-  .spinner:not(:where([data-uikit-reduced-motion='false']) *) {
-  animation: none;
+const reducedMotionCode = `/* A provider's override (and its portals'): from the provider that
+   turns it on, up to a provider inside that sets something else. */
+@scope ([data-uikit-reduced-motion='true'])
+  to ([data-uikit-settings]:not([data-uikit-reduced-motion='true'])) {
+  .spinner:where(:scope, :scope *) {
+    animation: none;
+  }
 }
 
+/* Else the system's: inside a provider that sets nothing, up to one that
+   sets something. */
 @media (prefers-reduced-motion: reduce) {
-  .spinner:where([data-uikit-settings] *):not(
-      :where([data-uikit-reduced-motion='false']) *
-    ) {
-    animation: none;
+  @scope ([data-uikit-settings]:not([data-uikit-reduced-motion]))
+    to ([data-uikit-settings][data-uikit-reduced-motion]) {
+    .spinner:where(:scope, :scope *) {
+      animation: none;
+    }
   }
 }`;
 
@@ -971,11 +976,12 @@ export const IosQuirksPage: FunctionComponent = () => (
       That works on iOS.
     </p>
     <p>
-      An attribute can’t tell which provider is nearest the way an inherited
-      value can. So a provider that turns a setting off inside one that turns it
-      on wins, but one that turns it on again inside that doesn’t. Colors that
-      change with contrast don’t have this limit: they’re set again directly
-      inside every provider and inherited from there.
+      Each provider writes the settings that apply inside it, its outer
+      provider’s with its own on top, so the nearest provider’s attribute is the
+      one that counts. The stylesheets use <code>@scope</code> to stop at the
+      next provider inside that sets something else, so the nearest provider
+      wins however they’re nested. Colors that change with contrast are set
+      again directly inside every provider and inherited from there instead.
     </p>
 
     <Heading

@@ -304,14 +304,6 @@
 
     &[aria-current='date'] {
       color: var(--color-ui-primary);
-
-      /* State told without color alone (see Settings; its attribute, see
-         styles.css): bold too. */
-      :where([data-uikit-differentiate-without-color='true'])
-        &:not(:where([data-uikit-differentiate-without-color='false']) *) {
-        font-variation-settings: 'wght' calc(590 + var(--uikit-font-weight-boost, 0));
-        font-weight: round(down, calc(600 + var(--uikit-font-weight-boost, 0)), 100);
-      }
     }
 
     &[aria-pressed='true'] {
@@ -425,6 +417,17 @@
       @media (hover: hover) {
         cursor: not-allowed;
       }
+    }
+  }
+
+  /* Today, state told without color alone (see Settings; its attribute,
+     see styles.css's reduced motion): bold too. (Its state's own weight,
+     pressed or in a range, more specific: kept.) */
+  @scope ([data-uikit-differentiate-without-color='true'])
+    to ([data-uikit-settings]:not([data-uikit-differentiate-without-color='true'])) {
+    .uikit-date-picker-day:where([aria-current='date']):where(:scope, :scope *) {
+      font-variation-settings: 'wght' calc(590 + var(--uikit-font-weight-boost, 0));
+      font-weight: round(down, calc(600 + var(--uikit-font-weight-boost, 0)), 100);
     }
   }
 

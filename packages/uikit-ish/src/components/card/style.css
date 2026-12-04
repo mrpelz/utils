@@ -66,29 +66,35 @@
     }
   }
 
-  /* More contrast (see Settings; a provider's attribute, else the
-     system's media query, within a provider only): its wells denser, its
+  /* More contrast (see Settings; the nearest provider's attribute, else
+     the system's media query, within a provider setting none only, see
+     styles.css's reduced motion): its wells denser, its
      ticks darker, on, its secondary text and its hairline stronger, its
      progress's detail on its fill too. (Its
      colors given, a light's or an app's tint, as they are.) */
-  :where([data-uikit-contrast='more'])
-    .uikit-card-root:not(:where([data-uikit-contrast='standard']) *) {
-    --uikit-card-well-fill: 14%;
-    --uikit-card-well-rim: 24%;
-    --uikit-card-tick-shade: 22%;
-    --uikit-card-on-secondary: 75%;
-    --uikit-card-on-rim: 20%;
-    --uikit-card-fill-secondary: 92%;
-  }
-
-  @media (prefers-contrast: more), (forced-colors: active) {
-    .uikit-card-root:where([data-uikit-settings] *):not(:where([data-uikit-contrast='standard']) *) {
+  @scope ([data-uikit-contrast='more'])
+    to ([data-uikit-settings]:not([data-uikit-contrast='more'])) {
+    .uikit-card-root:where(:scope, :scope *) {
       --uikit-card-well-fill: 14%;
       --uikit-card-well-rim: 24%;
       --uikit-card-tick-shade: 22%;
       --uikit-card-on-secondary: 75%;
       --uikit-card-on-rim: 20%;
       --uikit-card-fill-secondary: 92%;
+    }
+  }
+
+  @media (prefers-contrast: more), (forced-colors: active) {
+    @scope ([data-uikit-settings]:not([data-uikit-contrast]))
+      to ([data-uikit-settings][data-uikit-contrast]) {
+      .uikit-card-root:where(:scope, :scope *) {
+        --uikit-card-well-fill: 14%;
+        --uikit-card-well-rim: 24%;
+        --uikit-card-tick-shade: 22%;
+        --uikit-card-on-secondary: 75%;
+        --uikit-card-on-rim: 20%;
+        --uikit-card-fill-secondary: 92%;
+      }
     }
   }
 
@@ -112,20 +118,25 @@
     :is(.uikit-card-symbol, .uikit-card-title, .uikit-card-value) {
       animation: 500ms uikit-card-fade-text;
     }
+  }
 
-    /* Motion reduced (see styles.css): lit as long, then off at once, not
-       fading back (still telling the press). */
-    :where([data-uikit-reduced-motion='true'])
-      &:not(:where([data-uikit-reduced-motion='false']) *) {
+  /* Motion reduced (see styles.css): lit as long, then off at once, not
+     fading back (still telling the press). */
+  @scope ([data-uikit-reduced-motion='true'])
+    to ([data-uikit-settings]:not([data-uikit-reduced-motion='true'])) {
+    .uikit-card-root[data-fading]:where(:scope, :scope *) {
       &,
       &::before,
       & :is(.uikit-card-symbol, .uikit-card-title, .uikit-card-value) {
         animation-timing-function: step-end;
       }
     }
+  }
 
-    @media (prefers-reduced-motion: reduce) {
-      &:where([data-uikit-settings], [data-uikit-settings] *):not(:where([data-uikit-reduced-motion='false']) *) {
+  @media (prefers-reduced-motion: reduce) {
+    @scope ([data-uikit-settings]:not([data-uikit-reduced-motion]))
+      to ([data-uikit-settings][data-uikit-reduced-motion]) {
+      .uikit-card-root[data-fading]:where(:scope, :scope *) {
         &,
         &::before,
         & :is(.uikit-card-symbol, .uikit-card-title, .uikit-card-value) {

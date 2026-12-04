@@ -1292,15 +1292,24 @@
     .uikit-grid-corner-button:not([data-grid-hidden])
     > .uikit-grid-corner-icon {
     animation: 120ms 200ms backwards uikit-grid-corner-appear;
+  }
 
-    /* Motion reduced (see styles.css): there at once, as its tile. */
-    :where([data-uikit-reduced-motion='true'])
-      &:not(:where([data-uikit-reduced-motion='false']) *) {
+  /* Motion reduced (see styles.css): there at once, as its tile. */
+  @scope ([data-uikit-reduced-motion='true'])
+    to ([data-uikit-settings]:not([data-uikit-reduced-motion='true'])) {
+    .uikit-grid-item-body[data-grid-open='open']
+      .uikit-grid-corner-button:not([data-grid-hidden])
+      > .uikit-grid-corner-icon:where(:scope, :scope *) {
       animation: none;
     }
+  }
 
-    @media (prefers-reduced-motion: reduce) {
-      &:where([data-uikit-settings], [data-uikit-settings] *):not(:where([data-uikit-reduced-motion='false']) *) {
+  @media (prefers-reduced-motion: reduce) {
+    @scope ([data-uikit-settings]:not([data-uikit-reduced-motion]))
+      to ([data-uikit-settings][data-uikit-reduced-motion]) {
+      .uikit-grid-item-body[data-grid-open='open']
+        .uikit-grid-corner-button:not([data-grid-hidden])
+        > .uikit-grid-corner-icon:where(:scope, :scope *) {
         animation: none;
       }
     }
