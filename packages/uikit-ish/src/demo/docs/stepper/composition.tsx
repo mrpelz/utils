@@ -10,6 +10,7 @@ import {
   List,
   Stack,
   Stepper,
+  useSettings,
 } from '../../../components/index.js';
 import { CodeView } from '../../tooling/frame/code-view.js';
 import { Component } from '../../tooling/frame/component.js';
@@ -52,7 +53,9 @@ const listRowCode = `const [guests, setGuests] = useState(2);
   </List.Trailing>
 </List.Item>`;
 const valueShownCode = `const [zoom, setZoom] = useState(1);
-const percent = new Intl.NumberFormat(undefined, { style: 'percent' });
+// (The settings' locale, as the stepper's own: the same text in both.)
+const { locale } = useSettings();
+const percent = new Intl.NumberFormat(locale, { style: 'percent' });
 
 {/* Its value is the app's to show. */}
 <output>{zoom === null ? '–' : percent.format(zoom)}</output>
@@ -239,6 +242,8 @@ const InListRows: FunctionComponent = () => {
 const WithItsValueShown: FunctionComponent = () => {
   const [log, addLog] = useLog();
   const [zoom, setZoom] = useState<number | null>(1);
+  // (The settings' locale, as the stepper's own: the same text in both.)
+  const { locale } = useSettings();
 
   const [partControls, partProps, partState] = usePartControls(
     useMemo(
@@ -284,9 +289,7 @@ const WithItsValueShown: FunctionComponent = () => {
         <output>
           {zoom === null
             ? '–'
-            : new Intl.NumberFormat(undefined, { style: 'percent' }).format(
-                zoom,
-              )}
+            : new Intl.NumberFormat(locale, { style: 'percent' }).format(zoom)}
         </output>
         <Stepper.Root
           {...partProps['Stepper.Root']}
@@ -512,7 +515,15 @@ export const StepperComposition: FunctionComponent = () => (
       </li>
       <li>
         <code>format</code> formats its input’s text, which assistive technology
-        reads (“125%”). Using the same format for both keeps them in step.
+        reads (“125%”). Using the same format for both keeps them in step. The
+        stepper formats with the settings’ locale, so the app formats its value
+        with it too (
+        <PartLink
+          component="settings"
+          part="useSettings"
+        />
+        ’s <code>locale</code>). Otherwise, a region with its own number format
+        shows two different texts.
       </li>
       <li>
         Steps don’t have to be whole: here, <code>step</code> is 0.25, from 50%

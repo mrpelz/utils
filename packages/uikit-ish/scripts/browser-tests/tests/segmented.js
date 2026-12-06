@@ -128,12 +128,12 @@ export const tests = [
     },
   },
   {
-    name: 'segmented: hideSeparators hides all separators',
+    name: 'segmented: separators off hides all separators',
     run: async (page) => {
       await page.open('segmented', 'light', {
         state: [
           { $rest: true, count: 4 },
-          { $rest: true, hideSeparators: true },
+          { $rest: true, separators: false },
         ],
       });
 
@@ -273,8 +273,9 @@ export const tests = [
       // In the navigation bar (Recents: All, Missed).
       await page.open('segmented-composition-header');
       const [top] = await placed();
-      // At the window's top (raw: no safe area inset), 4px into its bar.
-      assert.equal(top, 4);
+      // At the window's top (raw: no safe area inset, the bar 8px from the
+      // edge then, see Toolbar), 4px into its bar's 44px row.
+      assert.equal(top, 12);
       const all = await rows();
       const missed = await page.rect('[role=radio]', 1);
       await page.click([
@@ -287,9 +288,9 @@ export const tests = [
       // In the bottom toolbar.
       await page.open('segmented-composition-toolbar');
       const [, bottom] = await placed();
-      // At the window's bottom (raw: no safe area inset), centered on its bar's
-      // buttons (2px into it).
-      assert.equal(bottom, 8);
+      // At the window's bottom (raw: no safe area inset, the bar 8px from
+      // the edge then, see Toolbar), centered on its bar's 48px buttons.
+      assert.equal(bottom, 14);
     },
   },
 ];

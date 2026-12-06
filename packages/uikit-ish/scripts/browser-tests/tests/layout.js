@@ -312,32 +312,49 @@ export const tests = [
     },
   },
   {
-    name: 'sidebar (compact): its trigger’s glass adapts to what is behind it (the picture: dim, in either scheme; a white page: bright)',
+    name: 'sidebar (compact): its trigger’s glass adapts to what is behind it, at its own place (the picture’s yellow corner: bright, in either scheme; a white page: bright; a dark one: dim)',
     run: async (page) => {
-      // (Colors computed: the build's CSS may write them otherwise.)
-      const fill = () =>
-        page.evaluate(`(() => {
-          const color = (value) => { const probe = document.createElement('span'); probe.style.color = value; document.body.append(probe); const computed = getComputedStyle(probe).color; probe.remove(); return computed; };
-          return color(getComputedStyle(document.querySelector(${JSON.stringify('[aria-label="Show Sidebar"]')})).getPropertyValue('--uikit-glass-fill'));
-        })()`);
+      // (Its tone, as the glass is given it: `context` adaptive, sampled.)
+      const tone = () =>
+        page.evaluate(
+          `document.querySelector(${JSON.stringify('[aria-label="Show Sidebar"]')}).closest('[data-glass-context]').getAttribute('data-glass-context')`,
+        );
       for (const scheme of /** @type {const} */ (['light', 'dark'])) {
         await page.open('sidebar-compact', scheme);
         await sleep(300);
-        assert.equal(await fill(), 'rgba(0, 0, 0, 0.2)', scheme);
+        assert.equal(await tone(), 'bright', `the picture, ${scheme}`);
       }
-      await page.open('sidebar-compact', 'light', {
-        state: [{ $rest: true, background: 'none' }],
-      });
-      await sleep(300);
-      assert.equal(await fill(), 'rgba(255, 255, 255, 0.3)', 'white page');
+      for (const [scheme, expected] of /** @type {const} */ ([
+        ['light', 'bright'],
+        ['dark', 'dim'],
+      ])) {
+        await page.open('sidebar-compact', scheme, {
+          state: [{ $rest: true, background: 'none' }],
+        });
+        await sleep(300);
+        assert.equal(await tone(), expected, `no picture, ${scheme}`);
+      }
     },
   },
   {
-    name: 'glass: opaque with reduced transparency or increased contrast',
+    name: 'glass: opaque with reduced transparency (on the glass itself, within a provider); not with more contrast',
     run: async (page) => {
-      for (const [name, value] of /** @type {const} */ ([
-        ['prefers-reduced-transparency', 'reduce'],
-        ['prefers-contrast', 'more'],
+      for (const [name, value, expected] of /** @type {const} */ ([
+        [
+          'prefers-reduced-transparency',
+          'reduce',
+          ['rgb(247, 247, 247)', 'rgb(28, 28, 30)', 'rgb(246, 246, 246)'],
+        ],
+        // (More contrast keeps the blur: its content's colors stronger.)
+        [
+          'prefers-contrast',
+          'more',
+          [
+            'rgba(247, 247, 247, 0.78)',
+            'rgba(36, 36, 38, 0.72)',
+            'rgba(255, 255, 255, 0.86)',
+          ],
+        ],
       ])) {
         await page.open('sidebar-compact', 'light');
         await page.browser.send('Emulation.setEmulatedMedia', {
@@ -347,17 +364,15 @@ export const tests = [
           ],
         });
         await sleep(300);
+        // (The materials as the glass reads them: set on it, not the root.)
         const fills = await page.evaluate(`(() => {
-          const style = getComputedStyle(document.documentElement);
+          const glass = document.querySelector('[data-glass-context], .uikit-glass-medium');
+          const style = getComputedStyle(glass);
           // (Colors computed: the build's CSS may write them otherwise.)
           const color = (value) => { const probe = document.createElement('span'); probe.style.color = value; document.body.append(probe); const computed = getComputedStyle(probe).color; probe.remove(); return computed; };
-          return ['--glass-ui-bright-fill', '--glass-ui-background-dim-fill', '--glass-ui-medium-light-background'].map((token) => color(style.getPropertyValue(token)));
+          return ['--glass-ui-bright-fill', '--glass-ui-dim-fill', '--glass-ui-medium-light-background'].map((token) => color(style.getPropertyValue(token)));
         })()`);
-        assert.deepEqual(
-          fills,
-          ['rgb(247, 247, 247)', 'rgb(28, 28, 30)', 'rgb(246, 246, 246)'],
-          name,
-        );
+        assert.deepEqual(fills, expected, name);
       }
       await page.browser.send('Emulation.setEmulatedMedia', { features: [] });
     },

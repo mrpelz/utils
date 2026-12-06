@@ -108,10 +108,16 @@ export const tests = [
     run: async (page) => {
       await page.open('stepper-composition-value');
       const input = `${page.section}.querySelector('[data-stepper-part=input]')`;
-      const shown = () =>
-        page.evaluate(
+      // Both texts the same (the settings' locale, its region's number
+      // format: e.g. "100 %"), read without spaces.
+      const shown = async () => {
+        /** @type {[string, string]} */
+        const [app, own] = await page.evaluate(
           `[${page.section}.querySelector('output').textContent, ${input}.value]`,
         );
+        assert.equal(app, own, 'the same text');
+        return [app, own].map((text) => text.replaceAll(/\s/gu, ''));
+      };
       assert.deepEqual(await shown(), ['100%', '100%']);
 
       await page.evaluate(

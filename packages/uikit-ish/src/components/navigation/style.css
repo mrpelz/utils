@@ -23,9 +23,11 @@
     isolation: isolate;
   }
 
-  /* Mid-transition, a drag pans nothing: its pages ignore the pointer, so
-     it would reach whatever scrolls beneath (e.g. the document's parked
-     1px, see Viewport's status-bar.ts), taken for a status bar tap. */
+  /* Mid-transition, a drag pans nothing: its moving pages ignore the
+     pointer (but the one it goes to, see Stack), so it would reach whatever
+     scrolls beneath (e.g. the document's parked 1px, see Viewport's
+     status-bar.ts), taken for a status bar tap. (The page it goes to still
+     scrolls: a touch's actions are only narrowed up to its scroller.) */
   .uikit-navigation-root[data-navigation-moving] .uikit-navigation-stack {
     touch-action: none;
   }
@@ -127,6 +129,24 @@
          page's shown. */
       & [data-navigation-shared] {
         translate: calc(var(--uikit-navigation-x) * -1) 0;
+      }
+    }
+
+    /* The page it goes to (see Stack): taking the pointer at once, as it
+       moves on. */
+    &[data-navigation-destination] {
+      pointer-events: auto;
+    }
+
+    /* A page leaving above it: catching the pointer on its own box, its
+       content passing it on (inert, see Stack; its shared items still
+       pressable, see above), so a touch on it doesn't reach the page
+       beneath. */
+    &[data-navigation-blocking] {
+      pointer-events: auto;
+
+      & > * {
+        pointer-events: none;
       }
     }
 

@@ -124,8 +124,10 @@ export const tests = [
       // Past half: popped (by the app, on `onBack`).
       await swipe(root.width * 0.7);
       assert.deepEqual(await frames(page), [['current', 0]]);
+      // (The app's pops only (`pop (reason)`), not their completions
+      // (`transition complete: pop, …`).)
       const log = await page.log();
-      assert.equal(log.split('pop').length - 1, 2, 'popped twice');
+      assert.equal(log.match(/^pop \(/gmu)?.length, 2, 'popped twice');
     },
   },
   {

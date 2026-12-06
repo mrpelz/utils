@@ -398,7 +398,8 @@ export const tests = [
         const style = getComputedStyle(footer);
         return [style.paddingTop, style.paddingBottom, style.fontSize, style.lineHeight, Math.round(footer.getBoundingClientRect().left + parseFloat(style.paddingLeft) - document.querySelector('[data-list-part=group]').getBoundingClientRect().left)];
       })()`);
-      assert.deepEqual(footer, ['8px', '6px', '13px', '18px', 16]);
+      // (Its line height Footnote's less 2px: a system's footers, measured.)
+      assert.deepEqual(footer, ['8px', '6px', '13px', '16px', 16]);
     },
   },
   {

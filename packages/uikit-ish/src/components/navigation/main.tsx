@@ -137,6 +137,8 @@ type StackContext = {
     done: () => void,
     isReleased?: boolean,
   ) => void;
+  /** Whether a swipe is going on (its finger down, see `Root`). */
+  isSwiping: boolean;
   /** The progress now (also mid-transition), 0 at rest. */
   progress: () => number;
   /** Whether a swipe's release is moving it (see `Root`), until at rest. */
@@ -441,6 +443,7 @@ const Root = forwardRef<HTMLDivElement, NavigationRootProps>(
           back,
           stack: {
             animate,
+            isSwiping,
             progress: currentProgress,
             released: () => releasedRef.current,
             rest,
@@ -832,6 +835,39 @@ const Stack = forwardRef<HTMLDivElement, NavigationStackProps>(
     const frameKey = (key: string) =>
       `${key}\0${String(generations.get(key) ?? 0)}`;
 
+    // In a transition, the page it goes to (the stack's top by its keys:
+    // pushed, or popped back to; not while a swipe goes on, its keys still
+    // the same) taking the pointer at once, as it moves on (e.g. scrolled
+    // right after a swipe back's release, not only once at rest). The pages
+    // leaving above it (`top`, not it) catching it instead, their content
+    // inert (see below; with shared items pressable, those still: see
+    // `pressable`), so a touch on them doesn't reach it beneath.
+    const destination =
+      transition && !stack?.isSwiping ? keys.at(-1) : undefined;
+    // (Their content inert: on the frame's children, the frame itself
+    // catching the pointer (see style.css: `data-navigation-blocking`).)
+    useLayoutEffect(() => {
+      const { current: element } = ref;
+      if (!element || !transition) return undefined;
+      const made: HTMLElement[] = [];
+      for (const frame of element.querySelectorAll<HTMLElement>(
+        ':scope > [data-navigation-blocking]',
+      )) {
+        if (frame.dataset.navigationKey === pressable) continue;
+        for (const child of frame.children) {
+          if (!(child instanceof HTMLElement) || child.inert) {
+            continue;
+          }
+
+          child.inert = true;
+          made.push(child);
+        }
+      }
+      return () => {
+        for (const child of made) child.inert = false;
+      };
+    }, [destination, pressable, ref, transition]);
+
     return (
       <div
         ref={ref}
@@ -845,8 +881,14 @@ const Stack = forwardRef<HTMLDivElement, NavigationStackProps>(
           const role = isLingering
             ? 'hidden'
             : roleOf(key, index, shown.length);
+          const isDestination = !isLingering && key === destination;
+          const isBlocking = role === 'top' && !isDestination;
           const isInert =
-            isLingering || (role !== 'current' && key !== pressable);
+            isLingering ||
+            (role !== 'current' &&
+              !isDestination &&
+              !isBlocking &&
+              key !== pressable);
           const departingIndex = departing.findIndex(
             (entry) => entry.key === key,
           );
@@ -858,7 +900,9 @@ const Stack = forwardRef<HTMLDivElement, NavigationStackProps>(
             <Frame
               key={frameKey(key)}
               className="uikit-navigation-frame"
+              data-navigation-blocking={isBlocking ? '' : undefined}
               data-navigation-departing={departingIndex === -1 ? undefined : ''}
+              data-navigation-destination={isDestination ? '' : undefined}
               data-navigation-key={key}
               data-navigation-lingering={isLingering ? '' : undefined}
               data-navigation-part="page"

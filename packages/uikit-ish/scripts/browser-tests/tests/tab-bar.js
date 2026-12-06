@@ -345,7 +345,7 @@ export const tests = [
         })()`);
 
       const expanded = await measure();
-      await page.setState(2, { collapsed: true });
+      await page.setState(2, { expanded: false });
       await sleep(500);
       const collapsed = await measure();
 
@@ -359,13 +359,13 @@ export const tests = [
 
       // `collapsedPosition`: collapsing into the center moves steadily, also
       // as the other group (a circle) goes.
-      await page.setState(2, { collapsed: false });
+      await page.setState(2, { expanded: true });
       await page.setState(2, { collapsedPosition: 'center' });
       await sleep(500);
       const centering = page.sample(
         `(() => { const glass = ${page.section}.querySelector('[role=tablist] > div').firstElementChild.getBoundingClientRect(); return glass.left + glass.width / 2; })()`,
       );
-      await page.setState(2, { collapsed: true });
+      await page.setState(2, { expanded: false });
       /** @type {number[]} */
       const groupCenters = await centering;
       assert.ok(
@@ -405,7 +405,7 @@ export const tests = [
           time: document.timeline.currentTime,
         };
       })()`);
-      await page.setState(2, { collapsed: false });
+      await page.setState(2, { expanded: true });
       /** @type {{ glass: number, offset: number, opacity: number, time: number }[]} */
       const frames = await expanding;
       await sleep(300);
@@ -432,7 +432,7 @@ export const tests = [
       );
       const settled = await measure();
       assert.equal(settled.size, expanded.size);
-      await page.setState(2, { collapsed: true });
+      await page.setState(2, { expanded: false });
       await sleep(500);
 
       // The lens skips the hidden tabs: released just past the first tab,
@@ -482,7 +482,7 @@ export const tests = [
       // Labels clip (no ellipsis) while the bar collapses and expands.
       const truncated = `[...${page.section}.querySelectorAll('[data-tab-bar-part=label] > span:first-child')].filter((text) => text.scrollWidth > text.clientWidth + 0.5 && getComputedStyle(text).textOverflow === 'ellipsis' && Number(getComputedStyle(text.closest('[role=tab]')).opacity) > 0).length`;
       const collapsing = page.sample(truncated, 600);
-      await page.setState(2, { collapsed: true });
+      await page.setState(2, { expanded: false });
       /** @type {number[]} */
       const collapsingFrames = await collapsing;
       assert.deepEqual([...new Set(collapsingFrames)], [0], 'collapsing');
@@ -505,13 +505,13 @@ export const tests = [
 
       // Without a symbol: its label, in a capsule.
       await openBar(page, 'tab-bar-content', 'light', {
-        state: [{ $rest: true, collapsed: true }],
+        state: [{ $rest: true, expanded: false }],
       });
       await sleep(600);
       assert.equal(await capsule(), 'label+36x40');
 
       const expanding = page.sample(truncated, 600);
-      await page.setState(0, { collapsed: false });
+      await page.setState(0, { expanded: true });
       /** @type {number[]} */
       const expandingFrames = await expanding;
       assert.deepEqual([...new Set(expandingFrames)], [0], 'expanding');
@@ -725,7 +725,7 @@ export const tests = [
         ],
       });
       // Collapsed once laid out (as it keeps its expanded width).
-      await page.setState(2, { collapsed: true });
+      await page.setState(2, { expanded: false });
       await sleep(800);
 
       const [primary, secondary] = await collapsedState(page);
@@ -755,7 +755,7 @@ export const tests = [
           `${page.section}.querySelector('[role=tablist] > div').getBoundingClientRect().left`,
           900,
         ),
-        page.setState(2, { collapsed: false }),
+        page.setState(2, { expanded: true }),
       ]).then(([sampled]) => sampled);
       const moves = lefts
         .slice(1)
@@ -777,7 +777,7 @@ export const tests = [
       if (!search) throw new Error('missing tabs');
       await page.click(search);
       await sleep(800);
-      await page.setState(2, { collapsed: true });
+      await page.setState(2, { expanded: false });
       await sleep(900);
 
       const sampling = page.sample(
@@ -787,7 +787,7 @@ export const tests = [
         })()`,
         900,
       );
-      await page.setState(2, { collapsed: false });
+      await page.setState(2, { expanded: true });
       /** @type {number[]} */
       const opacities = await sampling;
       assert.ok(isMonotonic(opacities), `fades in: ${opacities.join(', ')}`);
@@ -807,7 +807,7 @@ export const tests = [
       if (!search) throw new Error('missing tabs');
       await page.click(search);
       await sleep(800);
-      await page.setState(2, { collapsed: true });
+      await page.setState(2, { expanded: false });
       await sleep(900);
 
       // Its tabs' content fades (inside the blended parts); neither the
@@ -822,7 +822,7 @@ export const tests = [
         })()`,
         900,
       );
-      await page.setState(2, { collapsed: false });
+      await page.setState(2, { expanded: true });
       /** @type {{ container: number[], content: number[] }[]} */
       const frames = await sampling;
       const spread = frames.map(
@@ -851,7 +851,7 @@ export const tests = [
         state: [
           null,
           null,
-          { $rest: true, collapsed: true },
+          { $rest: true, expanded: false },
           null,
           { $rest: true, visibleWhenCollapsed: true },
           { $rest: true, visibleWhenCollapsed: true },
@@ -951,7 +951,7 @@ export const tests = [
       assert.equal(contained, true, 'within the bar');
       await page.screenshot('tab-bar-accessory');
 
-      await page.setState(2, { collapsed: true });
+      await page.setState(2, { expanded: false });
       await sleep(900);
       const alone = await measure();
       const [only] = alone.groups;
@@ -981,7 +981,7 @@ export const tests = [
       await page.setState(3, { visibleWhenCollapsed: true });
       await page.setState(4, { visibleWhenCollapsed: true });
       await page.setState(4, { collapsedPosition: 'inline-end' });
-      await page.setState(2, { collapsed: false });
+      await page.setState(2, { expanded: true });
       await sleep(900);
       /** @type {number[][]} */
       const frames = await Promise.all([
@@ -989,7 +989,7 @@ export const tests = [
           `(() => { const { left, right, top } = ${page.section}.querySelector('[data-tab-bar-part=accessory]').getBoundingClientRect(); return [left, right, top]; })()`,
           900,
         ),
-        page.setState(2, { collapsed: true }),
+        page.setState(2, { expanded: false }),
       ]).then(([sampled]) => sampled);
       const moves = frames
         .slice(1)
@@ -1064,7 +1064,7 @@ export const tests = [
           `+getComputedStyle(${accessory}.lastElementChild.firstElementChild).opacity`,
           900,
         ),
-        page.setState(2, { collapsed: true }),
+        page.setState(2, { expanded: false }),
       ]).then(([sampled]) => sampled);
       assert.ok(isMonotonic(fading, -1), `fades out: ${fading.join(', ')}`);
       assert.deepEqual(await state(), {
@@ -1090,7 +1090,7 @@ export const tests = [
           `+getComputedStyle(${accessory}.lastElementChild.firstElementChild).opacity`,
           900,
         ),
-        page.setState(2, { collapsed: true }),
+        page.setState(2, { expanded: false }),
       ]).then(([sampled]) => sampled);
       assert.ok(isMonotonic(appearing), `fades in: ${appearing.join(', ')}`);
       assert.deepEqual(await state(), {
@@ -1118,7 +1118,7 @@ export const tests = [
               `Math.round(${page.section}.querySelector('[role=tablist]').getBoundingClientRect().width)`,
               800,
             ),
-            page.setState(2, { collapsed }),
+            page.setState(2, { expanded: !collapsed }),
           ]).then(([sampled]) => sampled);
           assert.equal(new Set(widths).size, 1, `${id}: ${widths.join(', ')}`);
           await sleep(300);
@@ -1169,7 +1169,7 @@ export const tests = [
           ].filter(Boolean).join('+');
         })()`);
 
-      await page.setState(2, { collapsed: true });
+      await page.setState(2, { expanded: false });
       await page.setState(3, { collapsedContent: 'label' });
       await sleep(600);
       assert.equal(await shows(), 'label', 'the group over the default');
@@ -1194,16 +1194,16 @@ export const tests = [
       const symbolOnly = centers[2];
       await page.click(symbolOnly ?? [0, 0]);
       await sleep(400);
-      await page.setState(0, { collapsed: true, collapsedContent: 'label' });
+      await page.setState(0, { collapsedContent: 'label', expanded: false });
       await sleep(600);
       assert.equal(await shows(), 'symbol', 'only a symbol');
 
-      await page.setState(0, { collapsed: false });
+      await page.setState(0, { expanded: true });
       await sleep(600);
       const [labelOnly] = await tabCenters(page);
       await page.click(labelOnly ?? [0, 0]);
       await sleep(400);
-      await page.setState(0, { collapsed: true, collapsedContent: 'symbol' });
+      await page.setState(0, { collapsedContent: 'symbol', expanded: false });
       await sleep(600);
       assert.equal(await shows(), 'label', 'only a label');
     },
@@ -1213,7 +1213,7 @@ export const tests = [
     run: async (page) => {
       await openBar(page, 'tab-bar-regular');
       // Collapsed once laid out (as it keeps its expanded width).
-      await page.setState(2, { collapsed: true });
+      await page.setState(2, { expanded: false });
       await sleep(500);
 
       // Slowed down (as in the developer tools): ending the expansion waits
@@ -1223,7 +1223,7 @@ export const tests = [
         playbackRate: 0.1,
       });
       try {
-        await page.setState(2, { collapsed: false });
+        await page.setState(2, { expanded: true });
         // Sampled after the bar's own per-frame updates.
         /** @type {{ ellipsis: number, left: number, offset: number }[]} */
         const frames = await page.sample(
@@ -1265,7 +1265,7 @@ export const tests = [
       /** @param {string} id */
       const expandSlowly = async (id) => {
         await openBar(page, id);
-        await page.setState(2, { collapsed: true });
+        await page.setState(2, { expanded: false });
         await sleep(500);
         await page.browser.send('Animation.enable');
         await page.browser.send('Animation.setPlaybackRate', {
@@ -1288,7 +1288,7 @@ export const tests = [
             3500,
           );
           await sleep(100);
-          await page.setState(2, { collapsed: false });
+          await page.setState(2, { expanded: true });
           /** @type {{ icon: number, text: number }[]} */
           const frames = await sampling;
           return frames;
@@ -1339,10 +1339,10 @@ export const tests = [
         })()`);
 
       const expanded = await listSize();
-      await page.setState(2, { collapsed: true });
+      await page.setState(2, { expanded: false });
       await sleep(500);
       assert.equal(await listSize(), expanded);
-      await page.setState(2, { collapsed: false });
+      await page.setState(2, { expanded: true });
       await sleep(500);
 
       // Alone in its group: a circle; as a capsule: 50×36.
@@ -1554,7 +1554,7 @@ export const tests = [
       for (const index of [4, 5, 6]) {
         await page.setState(index, { visibleWhenCollapsed: true });
       }
-      await page.setState(2, { collapsed: true });
+      await page.setState(2, { expanded: false });
       await sleep(600);
       const centers = await tabCenters(page);
       await page.click(centers[2] ?? [0, 0]);
@@ -1566,7 +1566,7 @@ export const tests = [
     name: 'tab bar: collapsedSelection: the active tab and its group, or the first',
     run: async (page) => {
       await openBar(page, SECONDARY, 'light', {
-        state: [null, null, { $rest: true, collapsed: true }],
+        state: [null, null, { $rest: true, expanded: false }],
       });
       await sleep(600);
       // The first group's first tab (the active one).
@@ -1618,7 +1618,7 @@ export const tests = [
 
       for (const collapsed of [true, false]) {
         const sampled = page.sample(`${groups}[0]`, 700);
-        await page.setState(2, { collapsed });
+        await page.setState(2, { expanded: !collapsed });
         /** @type {{ left: number, width: number }[]} */
         const frames = await sampled;
         const lefts = frames.map(({ left }) => left);
@@ -1647,7 +1647,7 @@ export const tests = [
       // wider).
       for (const collapsed of [true, false]) {
         const sampled = page.sample(width, 600);
-        await page.setState(2, { collapsed });
+        await page.setState(2, { expanded: !collapsed });
         /** @type {number[]} */
         const widths = await sampled;
         const steps = widths
@@ -1674,7 +1674,7 @@ export const tests = [
         playbackRate: 0.1,
       });
       try {
-        await page.setState(2, { collapsed: true });
+        await page.setState(2, { expanded: false });
         // A fifth of the (slowed down) time in: well short of a third of
         // the way (its own clock would have ended it).
         await sleep(600);
@@ -1705,7 +1705,7 @@ export const tests = [
       const paths = {};
       for (const collapsed of [true, false]) {
         const sampled = page.sample(place, 600);
-        await page.setState(2, { collapsed });
+        await page.setState(2, { expanded: !collapsed });
         paths[String(collapsed)] = await sampled;
         await sleep(300);
       }

@@ -286,10 +286,12 @@ export const NavigationOverview: FunctionComponent = () => (
     </Heading>
     <ul>
       <li>
-        Only the top page is exposed. The pages under it (and both pages while
-        one moves) are <code>inert</code>, which also hides them from assistive
-        technology. They aren’t <code>aria-hidden</code> as well, because
-        browsers refuse that while the pressed button still has focus.
+        Only the top page is exposed. The pages under it are <code>inert</code>,
+        which also hides them from assistive technology. While pages move, the
+        page the stack goes to is exposed right away, and the page leaving is
+        inert, apart from its <PartLink part="Navigation.Persistent" /> items.
+        They aren’t <code>aria-hidden</code> as well, because browsers refuse
+        that while the pressed button still has focus.
       </li>
       <li>
         Swiping back is a pointer gesture only, so a page that can be popped

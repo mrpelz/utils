@@ -100,7 +100,7 @@ export const tests = [
     name: 'badge: on a collapsed tab bar, on the remaining (active) tab’s symbol; on tabs collapsing away, fading with them',
     run: async (page) => {
       await page.open('badge', 'light', {
-        state: [{ $rest: true, children: 3 }, { collapsed: true }],
+        state: [{ $rest: true, children: 3 }, { expanded: false }],
       });
       await sleep(600);
       await sleep(400);
@@ -118,7 +118,7 @@ export const tests = [
       });
 
       // Recents (unbadged) active: all the tabs' badges collapse away.
-      await page.setState(1, { collapsed: false });
+      await page.setState(1, { expanded: true });
       await sleep(600);
       const recents = await page.rect('[role=tab]:nth-of-type(2)');
       await page.click([
@@ -126,7 +126,7 @@ export const tests = [
         recents.y + recents.height / 2,
       ]);
       await sleep(300);
-      await page.setState(1, { collapsed: true });
+      await page.setState(1, { expanded: false });
       await sleep(1000);
       const shown = await page.evaluate(
         `[...${page.section}.querySelectorAll('[role=tab] [data-badge]')].map((badge) => [Number(getComputedStyle(badge).opacity), getComputedStyle(badge).visibility])`,

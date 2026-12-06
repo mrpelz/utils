@@ -354,8 +354,15 @@ export const tests = [
           `${movement}: freeze ${frozen.join(', ')}`,
         );
 
+        // At a turn's start (spinners turn in step, not from their start;
+        // a change of state takes a while to reach it): its turn not over
+        // before it's read, finishing.
         await page.setState(0, { display: 'animate' });
-        await sleep(400);
+        await page.evaluate(`new Promise((resolve) => {
+          const [turn] = ${page.section}.querySelector('[aria-hidden]').firstElementChild.getAnimations();
+          const wait = () => (turn.effect.getComputedTiming().progress < 0.05 ? resolve() : requestAnimationFrame(wait));
+          wait();
+        })`);
         await page.setState(0, { display: 'finish' });
         const finishing = await animations();
         assert.ok(

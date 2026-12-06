@@ -29,7 +29,8 @@ const light = {
 };
 
 const dark = {
-  glass: 'rgb(191, 191, 191)',
+  // (Dim glass content: `--glass-ui-dim-content`, #ebebeb.)
+  glass: 'rgb(235, 235, 235)',
   highlight: 'rgb(108, 108, 113)',
   label: 'rgb(255, 255, 255)',
 };

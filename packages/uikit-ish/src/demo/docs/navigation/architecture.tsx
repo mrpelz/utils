@@ -16,8 +16,10 @@ const treeCode = `<div class="uikit-navigation-root" data-navigation-moving
      style="--uikit-navigation-progress: 0.4; --uikit-navigation-width: 402px; …">
   <div class="uikit-navigation-stack">
     <div class="uikit-navigation-frame" data-navigation-role="hidden" inert>…</div>
-    <div class="uikit-navigation-frame" data-navigation-role="under" inert>…</div>
-    <div class="uikit-navigation-frame" data-navigation-role="top">  <!-- popping -->
+    <!-- popping: the page it goes to, taking touches already -->
+    <div class="uikit-navigation-frame" data-navigation-role="under" data-navigation-destination>…</div>
+    <!-- the page leaving: its box catches touches, its page inert -->
+    <div class="uikit-navigation-frame" data-navigation-role="top" data-navigation-blocking>
       <!-- its page, its header and bar with it -->
     </div>
   </div>
@@ -142,6 +144,15 @@ export const NavigationArchitecture: FunctionComponent = () => (
         At rest, no transform applies, because a transform would isolate the
         glass’s blending on the page. The pages under the top one are hidden and
         inert.
+      </li>
+      <li>
+        While pages move, the page the stack goes to takes touches right away.
+        You can scroll it or tap it while it’s still sliding into place, for
+        example right after letting go of a swipe back. During the swipe itself,
+        it doesn’t yet, because the app hasn’t popped. A page that’s leaving
+        catches touches on its own box, so a tap on it doesn’t reach the page
+        beneath. Its content is inert, except for its{' '}
+        <PartLink part="Navigation.Persistent" /> items, which stay pressable.
       </li>
     </ul>
     <CodeView code={progressCode} />
