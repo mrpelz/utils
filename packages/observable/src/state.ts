@@ -181,10 +181,6 @@ export class NullState<T = null> {
     return this._observers.size;
   }
 
-  get value(): T {
-    return undefined as unknown as T;
-  }
-
   observe(observerCallback: ObserverCallback<T>): Observer {
     let observer: Observer;
 
