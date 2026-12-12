@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 
 import { sleep } from '../lib.js';
+import { floatingBox, floatingCases, headerAlone } from './island.js';
 
 /** @typedef {import('../lib.js').Page} Page */
 
@@ -68,6 +69,53 @@ export const tests = [
       assert.ok(Math.abs(form.box[0] - form.box[2]) <= 1, 'centered');
       assert.ok(Math.abs(form.box[1] - form.box[3]) <= 1, 'centered');
       assert.ok(form.width <= 936);
+    },
+  },
+  {
+    name: 'sheet: a card placed by its side and as wide as its size (fill: up to its maxSize), within the window; a form sheet not',
+    run: async (page) => {
+      for (const [props, expected] of floatingCases(
+        await page.evaluate('innerWidth'),
+      )) {
+        await page.open('sheet-parts-popup', 'light', {
+          state: [{ $rest: true, compact: false, regular: 'card', ...props }],
+        });
+        await sleep(800);
+        assert.deepEqual(
+          await floatingBox(page, '[data-sheet-part=popup][data-card]'),
+          expected,
+          JSON.stringify(props),
+        );
+      }
+
+      // (A form sheet: centered, at its own size, whatever its side.)
+      await page.open('sheet-parts-popup', 'light', {
+        state: [{ $rest: true, compact: false, side: 'inline-end', size: 320 }],
+      });
+      await sleep(800);
+      const form = await floatingBox(page, '[data-sheet-part=popup]');
+      if (!form) throw new Error('not open');
+      assert.ok(Math.abs(form[0] - form[1]) <= 1, 'centered');
+      assert.notEqual(form[2], 320, 'its own width');
+    },
+  },
+  {
+    name: 'sheet: medium, its header alone (no content), as tall as its header',
+    run: async (page) => {
+      await page.open('sheet-parts-popup', 'light', {
+        isFramed: true,
+        state: [{ $rest: true, detent: 'medium' }],
+      });
+      await sleep(800);
+      const heights = await headerAlone(
+        page,
+        'sheet',
+        '[data-sheet-part=popup]',
+      );
+      if (!heights) throw new Error('not open');
+      const [header, popup] = heights;
+      assert.ok(header > 0, 'its header shown');
+      assert.equal(popup, header, 'as tall as its header');
     },
   },
   {

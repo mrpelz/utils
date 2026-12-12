@@ -1,4 +1,9 @@
-import { code, elementRows, PropRow } from '../../tooling/guide/props-table.js';
+import {
+  code,
+  elementRows,
+  PropRow,
+  renderRows,
+} from '../../tooling/guide/props-table.js';
 import { PartLink } from '../../tooling/guide/sections.js';
 import { publicUrl } from '../../tooling/public-url.js';
 
@@ -131,4 +136,14 @@ export const layoutSwipeAreaRows: readonly PropRow[] = [
     'How far from the layout’s edge (px) a swipe that opens its closed column starts.',
   ],
   ...elementRows('div', 'HTMLDivElement'),
+];
+
+export const layoutInsetRows: readonly PropRow[] = [
+  [
+    'children',
+    'ReactNode',
+    undefined,
+    'What keeps clear of a floating column: for example a scroller’s content, or a pager’s page’s.',
+  ],
+  ...renderRows('div', 'HTMLElement'),
 ];

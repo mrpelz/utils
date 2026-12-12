@@ -1,3 +1,4 @@
+import type { useRender } from '@base-ui/react/use-render';
 import type { ComponentProps, PointerEvent } from 'react';
 
 /** Why a column opened or closed (see `onOpenChange`). */
@@ -95,3 +96,11 @@ export type LayoutRootProps = ComponentProps<'div'> & {
    */
   separators?: boolean;
 };
+
+/**
+ * `Layout.Inset`: an element (replaceable via `render`, Base UI's) padding
+ * its start by a floating column's width next to it, so what's in it sits
+ * beside the column, not under it (as a `Page.Root` does itself), e.g. a
+ * scroller of the app's own, or a pager's pages. Elsewhere, none.
+ */
+export type LayoutInsetProps = Omit<useRender.ComponentProps<'div'>, 'ref'>;

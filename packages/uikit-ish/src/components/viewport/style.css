@@ -306,13 +306,30 @@
        fading out past it; with a veil (`--uikit-viewport-edge-veil`, 0 to
        1, e.g. a sheet's: the heavier, the less of the content shows
        through), solid under that share of the bars. (Unset, the veiled
-       length is invalid, its fallback the half.) */
-    &[data-edge-effect='soft'] {
+       length is invalid, its fallback the half.) Veiled: as soft, a page's
+       bars too over its own background (its scroller's, as a hard one's
+       backing, see edge-effect.tsx: lightening in a light scheme,
+       darkening in a dark one), not the blur alone; in a secondary
+       scroller, as soft (its background its own). */
+    &:is([data-edge-effect='soft'], [data-edge-effect='veiled']) {
       height: calc(var(--uikit-viewport-edge-reach) + 16px);
 
       &::before {
         backdrop-filter: blur(8px);
         background-color: var(--uikit-viewport-edge-background, transparent);
+      }
+
+      &[data-edge-effect='veiled']::before {
+        background-color: var(
+          --uikit-viewport-edge-background,
+          var(
+            --uikit-viewport-edge-backing,
+            var(
+              --uikit-viewport-edge-surface,
+              var(--color-ui-system-background)
+            )
+          )
+        );
       }
 
       &::after {
@@ -532,7 +549,8 @@
   }
 
   /* The content layer: filling the visual viewport; with the keyboard
-     (`data-keyboard='resize'`), down to its top. Pulled past an end where
+     (`data-keyboard='resize'`), its end above the keyboard's top, its box
+     on behind it (see below). Pulled past an end where
      it doesn't bounce by itself (the tracked scroll container: see
      `Provider`), moved along while an overscroll area is shown
      (`--uikit-viewport-bounce`, set only then: at
@@ -588,21 +606,37 @@
       --uikit-viewport-safe-bottom: 0px;
       --uikit-viewport-safe-left: 0px;
 
+      /* (The keyboard's room its child's, see below.) */
+      --uikit-viewport-keyboard-own: 0px;
+
       & > * {
         --uikit-safe-area-inset-top: inherit;
         --uikit-safe-area-inset-right: inherit;
         --uikit-safe-area-inset-bottom: inherit;
         --uikit-safe-area-inset-left: inherit;
+        --uikit-viewport-keyboard-room: var(
+          --uikit-viewport-keyboard-resize,
+          0px
+        );
       }
     }
 
+    /* With the keyboard: its box on to the screen's bottom, its content
+       showing behind what's over it there (a form bar, a keyboard of
+       glass), its end scrolling clear of it all the same: room for it as
+       its end padding (with the bottom inset it doesn't cover); while its
+       child scrolls on its own, that child's (`--uikit-viewport-keyboard-room`,
+       see Page). */
     &[data-keyboard='resize'] {
+      --uikit-viewport-keyboard-resize: var(--uikit-viewport-keyboard-inset, 0px);
+      --uikit-viewport-keyboard-own: var(--uikit-viewport-keyboard-resize);
+
       top: var(--uikit-viewport-top, 0);
-      bottom: var(--uikit-viewport-keyboard-inset, 0);
-      padding-bottom: var(--uikit-viewport-safe-bottom-keyboard);
-      transition:
-        bottom var(--uikit-viewport-keyboard-transition),
-        padding-bottom var(--uikit-viewport-keyboard-transition);
+      padding-bottom: calc(
+        var(--uikit-viewport-keyboard-own) +
+          var(--uikit-viewport-safe-bottom-keyboard)
+      );
+      transition: padding-bottom var(--uikit-viewport-keyboard-transition);
     }
   }
 

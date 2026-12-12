@@ -171,7 +171,7 @@ import {
 import {
   getPropOptionsRoot as getPropOptionsRootIsland,
   propOptionsGrabber as propOptionsGrabberIsland,
-  propOptionsPart as propOptionsPartIsland,
+  propOptionsHeader as propOptionsHeaderIsland,
   propOptionsScrollContent as propOptionsScrollContentIsland,
   propOptionsSnapGroup as propOptionsSnapGroupIsland,
 } from './island/props.js';
@@ -520,7 +520,7 @@ export const partOptions: Record<string, PartOptions> = {
   'Header.LargeTitle': propOptionsLargeTitleHeader,
   'Island.Content': propOptionsScrollContentIsland,
   'Island.Grabber': propOptionsGrabberIsland,
-  'Island.Header': propOptionsPartIsland,
+  'Island.Header': propOptionsHeaderIsland,
   'Island.Root': getPropOptionsRootIsland,
   'Island.SnapGroup': propOptionsSnapGroupIsland,
   'Layout.Column': getPropOptionsSidebarColumnSidebar,

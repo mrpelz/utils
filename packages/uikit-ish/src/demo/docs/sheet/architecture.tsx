@@ -117,8 +117,16 @@ export const SheetArchitecture: FunctionComponent = () => (
       <li>
         In a regular width, the sheet is a form sheet, opaque and centered. With{' '}
         <code>regular</code> set to <code>card</code>, it’s a card that comes
-        from the bottom at the leading edge, like a regular{' '}
-        <a href={publicUrl('island')}>Island</a>.
+        from the bottom, like a regular <a href={publicUrl('island')}>Island</a>
+        .
+      </li>
+      <li>
+        A card is placed by <code>side</code> (the leading edge, the trailing
+        edge or the center) and as wide as <code>size</code> (375px by default,
+        or <code>fill</code>, up to <code>maxSize</code>), always at least 10px
+        from the window’s sides. It’s placed against the window, not the column
+        it was opened from: being modal, it covers the whole page, a sidebar
+        too. A form sheet ignores these.
       </li>
       <li>
         An opaque sheet uses the elevated backgrounds, set as tokens for all its
@@ -196,7 +204,9 @@ export const SheetArchitecture: FunctionComponent = () => (
           component="viewport"
           part="Viewport.Padding"
         />
-        .
+        . Without a <PartLink part="Sheet.Content" />, the header takes its own
+        room instead, so a medium sheet can be its header alone, as tall as that
+        header.
       </li>
       <li>
         <PartLink part="Sheet.Content" /> is Base UI’s drawer content, so you

@@ -12,6 +12,7 @@ import {
 } from '../../../components/index.js';
 import { Component } from '../../tooling/frame/component.js';
 import { useLog } from '../../tooling/frame/log.js';
+import { usePresentation } from '../../tooling/frame/presentation.js';
 import {
   usePartControls,
   usePropControl,
@@ -77,15 +78,18 @@ export const SheetDemo: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       baseUiId="drawer"
-      controls={[controlRoot, controlPopup, partControls]}
+      controls={[presentationControl, controlRoot, controlPopup, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[stateRoot, statePopup, partState]}
+      stage={presentation}
+      state={[stateRoot, statePopup, partState, presentationState]}
       title="Sheet"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -108,7 +112,7 @@ export const SheetDemo: FunctionComponent = () => {
             </Button.Label>
           </Sheet.Trigger>
           <Sheet.Popup
-            compact
+            compact={presentation === 'phone'}
             {...propsPopup}
           >
             <Sheet.Header {...partProps['Sheet.Header']}>

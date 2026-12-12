@@ -6,6 +6,7 @@ import {
   glassSurfacePropOptions,
   MappedProp,
 } from '../../tooling/frame/prop-control.js';
+import { propOptionsFloatingPanel } from '../floating-panel.js';
 
 export const getPropOptionsRoot = (addLog: AddLog) => ({
   defaultOpen: [undefined, false, true] as const,
@@ -28,13 +29,14 @@ export const propOptionsPopup = {
 };
 
 /**
- * The overview's screen (a phone's: compact, a tablet's, or, unset, by the
- * window's size class: Viewport's `useSizeClass`), and where its sheet is
+ * The overview's device (a phone's: compact; a tablet's: not), and where
+ * its sheet is
  * portaled: into the screen (the demo frame), or the page's body (`global`:
  * compact by the window).
  */
 export const propOptionsOverviewContent = {
-  layout: [undefined, 'phone', 'tablet'] as const,
+  // Its device (as other demos' `[content]`, see `usePresentation`).
+  presentation: ['phone', 'tablet'] as const,
   portal: ['frame', 'global'] as const,
   // The grabber is optional (the header's toolbar where it'd be).
   grabber: [true, false] as const,
@@ -95,8 +97,10 @@ export const propOptionsGuidePopup = {
   detent: [undefined, 'large', 'medium'] as const,
   // Its lists are grouped: on the grouped background.
   background: ['grouped', 'plain', undefined] as const,
-  compact: [true, false, undefined] as const,
+  // (Left out: by its device, see `usePresentation`.)
+  compact: [undefined, true, false] as const,
   regular: [undefined, 'form', 'card'] as const,
+  ...propOptionsFloatingPanel,
   initialFocus: [undefined, false, true] as const,
   finalFocus: [undefined, false, true] as const,
 };
@@ -115,7 +119,7 @@ export const propOptionsScrollContent = {
 export const propOptionsHeader = {
   className: commonPropOptions.className,
   style: commonPropOptions.style,
-  edgeEffect: [undefined, 'soft', 'hard', 'none'] as const,
+  edgeEffect: [undefined, 'soft', 'veiled', 'hard', 'none'] as const,
   edgeTint: [undefined, 'rgb(255 59 48 / 30%)'] as const,
 };
 

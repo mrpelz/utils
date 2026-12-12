@@ -10,8 +10,11 @@
   /* Its box: as tall as it shows (its content's, or its stop's), 8px from
      the screen's edges, the bottom too (the home indicator over its bottom
      margin, as iOS 26's floating sheets); its corners 42px (theirs,
-     measured); regular, a
-     floating panel at the inline start. Its content's edge effects as a
+     measured); regular, a floating panel within its anchor (beside a
+     sidebar, clear of a floating one: see Layout), placed and as wide as
+     its `side` and `size` say (`data-side`, `--uikit-floating-size`;
+     375px at the inline start by default), 10px from its sides at least.
+     Its content's edge effects as a
      medium sheet's (its glass not lightened by a backing, nor blurred
      twice: its content fading out under its header instead). */
   .uikit-island {
@@ -48,8 +51,16 @@
     --uikit-island-radius: 42px;
 
     &[data-regular] {
-      width: min(375px, 100% - 20px);
+      width: min(var(--uikit-floating-size, 375px), 100% - 20px);
       margin-inline: 10px auto;
+
+      &[data-side='inline-end'] {
+        margin-inline: auto 10px;
+      }
+
+      &[data-side='center'] {
+        margin-inline: auto;
+      }
     }
 
     /* Snapping: its scroller (as tall as it may be) clipped to its box, its
@@ -284,6 +295,13 @@
       content: '';
     }
 
+    /* Its header alone (no content to reserve its room, see
+       `Viewport.Padding`, beneath it): in the flow, the island as tall as
+       it. */
+    .uikit-island-panel:not(:has(> .uikit-island-content)) > & {
+      position: relative;
+    }
+
     /* Only a grabber (and a sliver's stop): no bar. */
     &:not(:has(> :not(.uikit-island-grabber, .uikit-island-snap-group)))::after {
       display: none;
@@ -408,7 +426,7 @@
       border-radius: inherit;
     }
 
-    &[data-edge-effect='soft']::before {
+    &:is([data-edge-effect='soft'], [data-edge-effect='veiled'])::before {
       backdrop-filter: none;
     }
   }

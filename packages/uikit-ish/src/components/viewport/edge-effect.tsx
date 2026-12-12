@@ -230,15 +230,17 @@ const Layer: FunctionComponent<{
   const layer = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLDivElement>(null);
   useMeasure(layer, line, scroller, edge);
-  // (Transparency reduced with solid headers, a provider's: a soft one
-  // hard, the bars solid, as their glass, see Glass. Reduced alone, as
-  // the system's, soft still.)
+  // (Transparency reduced with solid headers, a provider's: a soft or
+  // veiled one hard, the bars solid, as their glass, see Glass. Reduced
+  // alone, as the system's, soft or veiled still.)
   const { reducedTransparency } = useSettings();
   const kind =
-    reducedTransparency === 'solidHeaders' && effect?.effect === 'soft'
+    reducedTransparency === 'solidHeaders' &&
+    (effect?.effect === 'soft' || effect?.effect === 'veiled')
       ? 'hard'
       : effect?.effect;
-  useBacking(layer, scroller, kind === 'hard');
+  // (A veiled one's veil, a hard one's backing: its scroller's own.)
+  useBacking(layer, scroller, kind === 'hard' || kind === 'veiled');
 
   if (!effect) return null;
 

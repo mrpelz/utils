@@ -398,6 +398,7 @@ export {
   Layout,
   type LayoutColumnOpenChangeDetails,
   type LayoutColumnProps,
+  type LayoutInsetProps,
   type LayoutRootProps,
   type LayoutSwipeAreaProps,
 } from './layout/main.js';
@@ -483,6 +484,7 @@ export {
   type ViewportEdgeEffect,
   type ViewportOverscrollProps,
   type ViewportPaddingProps,
+  type ViewportMinSafeArea,
   type ViewportProviderProps,
   type ViewportSafeArea,
   type SizeClass,
@@ -542,6 +544,9 @@ export type {
 } from './glass/main.js';
 export type {
   ColorScheme,
+  FloatingPanelProps,
+  FloatingSide,
+  FloatingSize,
   LogicalSide,
   PortalContainer,
   SecondaryClickProps,

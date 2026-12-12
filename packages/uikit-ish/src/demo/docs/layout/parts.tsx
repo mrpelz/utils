@@ -22,11 +22,13 @@ import { partPropMaps } from '../part-options.js';
 import { names } from '../viewport/content.js';
 import {
   layoutColumnRows,
+  layoutInsetRows,
   layoutRootRows,
   layoutSwipeAreaRows,
 } from './docs.js';
 import {
   LayoutColumn,
+  propOptionsGuideInset,
   propOptionsGuideSwipeArea,
   useLayoutControls,
 } from './props.js';
@@ -38,6 +40,15 @@ import {
 const columns: readonly [LayoutColumn, LayoutColumn] = [
   ['contacts', 320, true],
   ['contact', undefined, false],
+];
+
+/**
+ * The inset's view's columns: a floating sidebar, its detail clear of it
+ * (its bars and pages; a scroller of its own not, its content in an inset).
+ */
+const insetColumns: readonly [LayoutColumn, LayoutColumn] = [
+  ['sidebar', 320, false, { isFloating: true }],
+  ['detail', undefined, false, { isClearFloating: true }],
 ];
 
 /** `Layout.Root`, outlined: two columns. */
@@ -387,6 +398,141 @@ const SwipeAreaPart: FunctionComponent = () => {
 };
 
 /** `/layout/parts`: its root, background and columns. */
+/**
+ * `Layout.Inset`, outlined: a scroller of the app's own (not a page) in
+ * the column next to a floating sidebar, its text clear of the sidebar.
+ */
+const InsetPart: FunctionComponent = () => {
+  const id = 'layout-parts-inset';
+  const [log, addLog] = useLog();
+  const {
+    controls,
+    keyFirst,
+    keySecond,
+    propsFirst,
+    propsRoot,
+    propsSecond,
+    state,
+  } = useLayoutControls(id, addLog, {
+    columns: insetColumns,
+    isClosed: true,
+  });
+  // (After the layout's five, see `useLayoutControls`.)
+  const external = useProvidedState(id)[5];
+  const [control, props, insetState, insetKey] = usePropControl(
+    propOptionsGuideInset,
+    { external, isOpen: true, emphasize: 'outline', title: 'Layout.Inset' },
+  );
+
+  const [partControls, partProps, partState] = usePartControls(
+    useMemo(
+      () =>
+        partPropMaps(
+          {
+            'List.Content': [],
+            'List.Group': [],
+            'List.Item': [],
+            'List.Root': [],
+            'List.Section': [],
+            'List.Title': [],
+            'Page.Root': ['background'],
+            'Toolbar.Root': ['placement'],
+            'Toolbar.Title': [],
+            'Viewport.BlockStart': [],
+            'Viewport.Content': [],
+            'Viewport.Padding': ['edge'],
+          },
+          addLog,
+        ),
+      [addLog],
+    ),
+    { provided: useProvidedState(id) },
+  );
+
+  return (
+    <Component
+      isExpanded
+      isInline
+      controls={[control, controls, partControls]}
+      id={id}
+      log={log}
+      stage="tablet"
+      state={[...state, insetState, partState]}
+      title="Layout.Inset"
+    >
+      <Viewport.Content {...partProps['Viewport.Content']}>
+        <Layout.Root {...propsRoot}>
+          <Layout.Column
+            key={keyFirst}
+            {...propsFirst}
+          >
+            <Header.Root>
+              <Viewport.BlockStart {...partProps['Viewport.BlockStart']}>
+                <Toolbar.Root
+                  {...partProps['Toolbar.Root']}
+                  placement="block-start"
+                >
+                  <Toolbar.Title {...partProps['Toolbar.Title']}>
+                    <span>Notes</span>
+                  </Toolbar.Title>
+                </Toolbar.Root>
+              </Viewport.BlockStart>
+              <Page.Root {...partProps['Page.Root']}>
+                <Viewport.Padding
+                  {...partProps['Viewport.Padding']}
+                  edge="block-start"
+                />
+                <List.Root {...partProps['List.Root']}>
+                  <List.Section {...partProps['List.Section']}>
+                    <List.Group {...partProps['List.Group']}>
+                      {names.slice(0, 6).map((name) => (
+                        <List.Item
+                          key={name}
+                          {...partProps['List.Item']}
+                        >
+                          <List.Content {...partProps['List.Content']}>
+                            <List.Title {...partProps['List.Title']}>
+                              {name}
+                            </List.Title>
+                          </List.Content>
+                        </List.Item>
+                      ))}
+                    </List.Group>
+                  </List.Section>
+                </List.Root>
+                <Viewport.Padding
+                  {...partProps['Viewport.Padding']}
+                  edge="block-end"
+                />
+              </Page.Root>
+            </Header.Root>
+          </Layout.Column>
+          <Layout.Column
+            key={keySecond}
+            {...propsSecond}
+          >
+            {/* (A scroller of the app's own, not a page: running under the
+              sidebar, its text in the inset, clear of it.) */}
+            <div className="layout-demo-scroller">
+              <Layout.Inset
+                key={insetKey}
+                {...props}
+              >
+                <h3>Meeting Notes</h3>
+                {names.map((name) => (
+                  <p key={name}>
+                    {name} shared an update, and the next steps were agreed.
+                  </p>
+                ))}
+              </Layout.Inset>
+            </div>
+          </Layout.Column>
+        </Layout.Root>
+      </Viewport.Content>
+    </Component>
+  );
+};
+
 export const LayoutParts: FunctionComponent = () => (
   <>
     <ul className="demo-lead">
@@ -424,6 +570,10 @@ export const LayoutParts: FunctionComponent = () => (
                   <li>
                     <PartLink part="Layout.SwipeArea" /> (optional; shown at the
                     layout’s edge while the column is closed)
+                  </li>
+                  <li>
+                    <PartLink part="Layout.Inset" /> (optional, anywhere in a
+                    column; its content clear of a floating column)
                   </li>
                   <li className="demo-tree-context">
                     <span>Its content, for example </span>
@@ -531,8 +681,43 @@ export const LayoutParts: FunctionComponent = () => (
     <SwipeAreaPart />
     <h3>Props</h3>
     <PropsTable rows={layoutSwipeAreaRows} />
+
+    <Heading
+      id="layout-inset"
+      level={2}
+    >
+      <code>Layout.Inset</code>
+    </Heading>
+    <ul>
+      <li>
+        Pads its start by the width of a floating column next to it, so what’s
+        in it sits beside that column, not under it. Elsewhere, it adds nothing.
+      </li>
+      <li>
+        A{' '}
+        <PartLink
+          component="page"
+          part="Page.Root"
+        />{' '}
+        already does this for itself, and bars do too. Use an inset for content
+        that isn’t in a page: a scroller of your own, as here, whose background
+        still runs under the sidebar, or the pages of a{' '}
+        <a href={publicUrl('pager')}>Pager</a> filling the screen.
+      </li>
+      <li>
+        Renders a <code>div</code>, or another element with <code>render</code>.
+      </li>
+    </ul>
+    <InsetPart />
+    <h3>Props</h3>
+    <PropsTable rows={layoutInsetRows} />
   </>
 );
 
 /** Its live views, also on the component's page of demos (and `/all`). */
-export const layoutPartsDemos = [RootPart, ColumnPart, SwipeAreaPart];
+export const layoutPartsDemos = [
+  RootPart,
+  ColumnPart,
+  SwipeAreaPart,
+  InsetPart,
+];

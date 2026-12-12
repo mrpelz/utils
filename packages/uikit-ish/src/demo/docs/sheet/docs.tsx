@@ -9,6 +9,7 @@ import {
 } from '../../tooling/guide/props-table.js';
 import { PartLink } from '../../tooling/guide/sections.js';
 import { publicUrl } from '../../tooling/public-url.js';
+import { floatingPanelRows } from '../floating-panel.js';
 import { glassModeRow } from '../glass-mode.js';
 
 // Every part's props (Base UI's with its descriptions), for the parts page
@@ -284,16 +285,24 @@ export const sheetPopupRows: readonly PropRow[] = [
     <>
       What it is on a regular width, such as a tablet’s (when it isn’t compact).{' '}
       <code>form</code>: a form sheet in the center, up to 936px by 852px, for
-      example for editing. <code>card</code>: a card from the bottom at the
-      leading edge, like a regular{' '}
+      example for editing. <code>card</code>: a card from the bottom, like a
+      regular{' '}
       <PartLink
         component="island"
         part="Island.Root"
-      />{' '}
-      (375px wide, 10px in, up to 64px below the top). It keeps its detent,
-      swiping and snapping, for example over a map.
+      />
+      , placed and sized by <code>side</code> and <code>size</code>, up to 64px
+      below the top. It keeps its detent, swiping and snapping, for example over
+      a map.
     </>,
   ],
+  ...floatingPanelRows(
+    <>
+      the window, as a card (with <code>regular</code> set to <code>card</code>;
+      a form sheet ignores it). Being modal, a card covers the whole page, a
+      sidebar too
+    </>,
+  ),
   [
     'background',
     union('grouped', 'plain'),
@@ -387,7 +396,7 @@ export const sheetHeaderRows: readonly PropRow[] = [
   ],
   [
     'edgeEffect',
-    union('soft', 'hard', 'none'),
+    union('soft', 'veiled', 'hard', 'none'),
     code(union('soft')),
     <>
       Its scroll edge effect, as the content scrolls under it (like a{' '}
@@ -396,13 +405,15 @@ export const sheetHeaderRows: readonly PropRow[] = [
         part="Viewport.Anchor"
       />
       ’s). <code>soft</code>: a blur that fades out away from it.{' '}
-      <code>hard</code>: a solid backing with a dividing line. <code>none</code>
-      : nothing, which is also what a header with only a grabber gets. Whatever
-      the sheet’s background, the content fades out under it. It’s fully hidden
-      under a share of the header (<code>--uikit-viewport-edge-veil</code>, 0 to
-      1; a sheet’s is <code>0.75</code>, heavier than a page’s; set it on the
-      popup or above), and shows past it. On a medium sheet’s glass, there’s no
-      blur, only the fade.
+      <code>veiled</code>: the same here, since the content already fades into
+      the sheet’s background. <code>hard</code>: a solid backing with a dividing
+      line. <code>none</code>: nothing, which is also what a header with only a
+      grabber gets. Whatever the sheet’s background, the content fades out under
+      it. It’s fully hidden under a share of the header (
+      <code>--uikit-viewport-edge-veil</code>, 0 to 1; a sheet’s is{' '}
+      <code>0.75</code>, heavier than a page’s; set it on the popup or above),
+      and shows past it. On a medium sheet’s glass, there’s no blur, only the
+      fade.
     </>,
   ],
   [

@@ -1,11 +1,14 @@
 import './style.css';
 
-import { FunctionComponent, useMemo } from 'react';
+import { FunctionComponent, useMemo, useState } from 'react';
 
 import {
   Button,
+  type FloatingPanelProps,
   Island,
   List,
+  Segmented,
+  Stack,
   Symbol,
   Toolbar,
   Viewport,
@@ -13,6 +16,7 @@ import {
 import { CodeView } from '../../tooling/frame/code-view.js';
 import { Component } from '../../tooling/frame/component.js';
 import { useLog } from '../../tooling/frame/log.js';
+import { usePresentation } from '../../tooling/frame/presentation.js';
 import {
   usePartControls,
   usePropControl,
@@ -24,7 +28,15 @@ import {
   PartLink,
   type Section,
 } from '../../tooling/guide/sections.js';
-import { sfEllipsis, sfSquareAndArrowUp } from '../../tooling/icons.js';
+import {
+  sfBackwardFill,
+  sfEllipsis,
+  sfForwardFill,
+  sfPauseFill,
+  sfPlayFill,
+  sfSquareAndArrowUp,
+} from '../../tooling/icons.js';
+import { publicUrl } from '../../tooling/public-url.js';
 import { partPropMaps } from '../part-options.js';
 import { names } from '../viewport/content.js';
 import { MapView } from './map.js';
@@ -108,6 +120,206 @@ const withoutStopsCode = `<Viewport.Content safeArea="none">
 </Viewport.BlockEnd>`;
 
 /** Over a map: a place's island, its stops (a peek at first). */
+const placedAndSizedCode = `<Viewport.BlockEnd edgeEffect="none">
+  {/* On a tablet: placed and sized (on a phone, the screen's width). */}
+  <Island.Root side="center" size={480}>
+    <Island.Header>
+      <Toolbar.Root placement="block-start">…</Toolbar.Root>
+    </Island.Header>
+    <Island.Content>…</Island.Content>
+  </Island.Root>
+</Viewport.BlockEnd>
+
+<Island.Root side="inline-end" size={420}>…</Island.Root>
+<Island.Root size="fill" />
+<Island.Root maxSize={560} side="center" size="fill">…</Island.Root>`;
+
+/** The player's places and widths, chosen in it (see `PlacedAndSized`). */
+const placements = {
+  leading: { side: 'inline-start', size: 375 },
+  center: { side: 'center', size: 480 },
+  trailing: { side: 'inline-end', size: 420 },
+  fill: { side: 'center', size: 'fill' },
+} as const satisfies Record<string, FloatingPanelProps>;
+
+/** A placement's key (see `placements`). */
+type Placement = keyof typeof placements;
+
+/**
+ * A player over the map (no stops), placed and sized on a tablet by a
+ * choice in it (`side`, `size`; its controls' first); a phone's compact,
+ * the screen's width.
+ */
+const PlacedAndSized: FunctionComponent = () => {
+  const id = 'island-composition-placed-and-sized';
+  const [log, addLog] = useLog();
+  const [isPlaying, setPlaying] = useState(false);
+  const [placement, setPlacement] = useState<Placement>('center');
+
+  const [partControls, partProps, partState] = usePartControls(
+    useMemo(
+      () =>
+        partPropMaps(
+          {
+            Symbol: ['icon'],
+            'Button.Icon': [],
+            'Island.Content': [],
+            'Island.Header': [],
+            'Island.Root': ['compact', 'maxSize', 'side', 'size'],
+            'Segmented.Highlight': [],
+            'Segmented.Item': [],
+            'Segmented.Root': [],
+            'Toolbar.Button': ['aria-label', 'onClick', 'shape'],
+            'Toolbar.Leading': [],
+            'Toolbar.Root': ['placement'],
+            'Toolbar.Title': [],
+            'Toolbar.Trailing': [],
+            'Viewport.BlockEnd': ['edgeEffect'],
+            'Viewport.Content': ['safeArea'],
+            'Viewport.Padding': ['edge'],
+          },
+          addLog,
+        ),
+      [addLog],
+    ),
+    { provided: useProvidedState(id) },
+  );
+
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'tablet');
+  const island = partProps['Island.Root'];
+  const chosen: FloatingPanelProps = placements[placement];
+
+  return (
+    <Component
+      isExpanded
+      isInline
+      controls={[presentationControl, partControls]}
+      id={id}
+      log={log}
+      screen="centered"
+      stage={presentation}
+      state={[partState, presentationState]}
+      title="Placed and sized"
+    >
+      <Viewport.Content
+        {...partProps['Viewport.Content']}
+        safeArea="none"
+      >
+        <MapView />
+      </Viewport.Content>
+      <Viewport.BlockEnd
+        {...partProps['Viewport.BlockEnd']}
+        edgeEffect="none"
+      >
+        <Island.Root
+          {...island}
+          compact={island?.compact ?? presentation === 'phone'}
+          maxSize={island?.maxSize ?? chosen.maxSize}
+          side={island?.side ?? chosen.side}
+          size={island?.size ?? chosen.size}
+        >
+          <Island.Header {...partProps['Island.Header']}>
+            <Toolbar.Root
+              {...partProps['Toolbar.Root']}
+              placement="block-start"
+            >
+              <Toolbar.Leading {...partProps['Toolbar.Leading']}>
+                <Toolbar.Button
+                  {...partProps['Toolbar.Button']}
+                  aria-label="Previous"
+                  shape="circle"
+                  onClick={() => addLog('Previous clicked')}
+                >
+                  <Button.Icon {...partProps['Button.Icon']}>
+                    <Symbol
+                      {...partProps.Symbol}
+                      icon={sfBackwardFill}
+                    />
+                  </Button.Icon>
+                </Toolbar.Button>
+              </Toolbar.Leading>
+              <Toolbar.Title {...partProps['Toolbar.Title']}>
+                Evening Walk
+              </Toolbar.Title>
+              <Toolbar.Trailing {...partProps['Toolbar.Trailing']}>
+                <Toolbar.Button
+                  {...partProps['Toolbar.Button']}
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                  shape="circle"
+                  onClick={() => {
+                    addLog(isPlaying ? 'Pause clicked' : 'Play clicked');
+                    setPlaying(!isPlaying);
+                  }}
+                >
+                  <Button.Icon {...partProps['Button.Icon']}>
+                    <Symbol
+                      {...partProps.Symbol}
+                      icon={isPlaying ? sfPauseFill : sfPlayFill}
+                    />
+                  </Button.Icon>
+                </Toolbar.Button>
+                <Toolbar.Button
+                  {...partProps['Toolbar.Button']}
+                  aria-label="Next"
+                  shape="circle"
+                  onClick={() => addLog('Next clicked')}
+                >
+                  <Button.Icon {...partProps['Button.Icon']}>
+                    <Symbol
+                      {...partProps.Symbol}
+                      icon={sfForwardFill}
+                    />
+                  </Button.Icon>
+                </Toolbar.Button>
+              </Toolbar.Trailing>
+            </Toolbar.Root>
+          </Island.Header>
+          <Island.Content {...partProps['Island.Content']}>
+            <Viewport.Padding
+              {...partProps['Viewport.Padding']}
+              edge="block-start"
+            />
+            <Stack inset>
+              <Segmented.Root
+                {...partProps['Segmented.Root']}
+                aria-label="Placement"
+                value={placement}
+                onValueChange={(value: unknown) => {
+                  addLog(`placement: ${String(value)}`);
+                  setPlacement(value as Placement);
+                }}
+              >
+                {(
+                  [
+                    ['leading', 'Leading'],
+                    ['center', 'Center'],
+                    ['trailing', 'Trailing'],
+                    ['fill', 'Fill'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <Segmented.Item
+                    key={value}
+                    {...partProps['Segmented.Item']}
+                    value={value}
+                  >
+                    {label}
+                  </Segmented.Item>
+                ))}
+                <Segmented.Highlight {...partProps['Segmented.Highlight']} />
+              </Segmented.Root>
+            </Stack>
+            <Viewport.Padding
+              {...partProps['Viewport.Padding']}
+              edge="block-end"
+            />
+          </Island.Content>
+        </Island.Root>
+      </Viewport.BlockEnd>
+    </Component>
+  );
+};
+
 const OverAMap: FunctionComponent = () => {
   const id = 'island-composition-over-a-map';
   const [log, addLog] = useLog();
@@ -151,15 +363,18 @@ const OverAMap: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Over a map"
     >
       <Viewport.Content
@@ -174,6 +389,7 @@ const OverAMap: FunctionComponent = () => {
       >
         <Island.Root
           key={`${key}`}
+          compact={presentation === 'phone'}
           {...props}
         >
           <Island.Header {...partProps['Island.Header']}>
@@ -352,15 +568,18 @@ const AsASliver: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="As a sliver"
     >
       <Viewport.Content
@@ -375,6 +594,7 @@ const AsASliver: FunctionComponent = () => {
       >
         <Island.Root
           key={`${key}`}
+          compact={presentation === 'phone'}
           {...props}
         >
           <Island.Header {...partProps['Island.Header']}>
@@ -557,15 +777,18 @@ const WithoutAHeaderStop: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[partControls]}
+      controls={[presentationControl, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[partState]}
+      stage={presentation}
+      state={[partState, presentationState]}
       title="Without a header stop"
     >
       <Viewport.Content
@@ -581,6 +804,9 @@ const WithoutAHeaderStop: FunctionComponent = () => {
         <Island.Root
           {...partProps['Island.Root']}
           defaultSnapPoint="peek"
+          compact={
+            partProps['Island.Root']?.compact ?? presentation === 'phone'
+          }
         >
           <Island.Header {...partProps['Island.Header']}>
             <Island.Grabber {...partProps['Island.Grabber']} />
@@ -747,15 +973,18 @@ const WithoutStops: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[partControls]}
+      controls={[presentationControl, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[partState]}
+      stage={presentation}
+      state={[partState, presentationState]}
       title="Without stops"
     >
       <Viewport.Content
@@ -768,7 +997,12 @@ const WithoutStops: FunctionComponent = () => {
         {...partProps['Viewport.BlockEnd']}
         edgeEffect="none"
       >
-        <Island.Root {...partProps['Island.Root']}>
+        <Island.Root
+          {...partProps['Island.Root']}
+          compact={
+            partProps['Island.Root']?.compact ?? presentation === 'phone'
+          }
+        >
           <Island.Header {...partProps['Island.Header']}>
             <Toolbar.Root
               {...partProps['Toolbar.Root']}
@@ -847,6 +1081,7 @@ const sections: readonly Section[] = [
   ['as-a-sliver', 'As a sliver'],
   ['without-a-header-stop', 'Without a header stop'],
   ['without-stops', 'Without stops'],
+  ['placed-and-sized', 'Placed and sized'],
 ];
 
 /** `/island/composition`: an island over a map. */
@@ -969,11 +1204,44 @@ export const IslandComposition: FunctionComponent = () => (
       <li>
         Without snap groups, it’s a plain capsule as tall as its content (up to
         the most it may be, with its content scrolling). It can’t be swiped, so
-        it has no grabber.
+        it has no grabber. Without content too, it’s as tall as its header.
       </li>
     </ul>
     <CodeView code={withoutStopsCode} />
     <WithoutStops />
+
+    <Heading
+      id="placed-and-sized"
+      level={2}
+    >
+      Placed and sized
+    </Heading>
+    <ul>
+      <li>
+        On a tablet, a player over the map, placed and sized by the choice in
+        it: at the leading edge (375px, the default), in the center (480px), at
+        the trailing edge (420px), or filling its room. That’s <code>side</code>{' '}
+        and <code>size</code>. On a phone, it spans the screen like any island,
+        and the choice changes nothing.
+      </li>
+      <li>
+        <code>size=&quot;fill&quot;</code> grows with the screen. Add{' '}
+        <code>maxSize</code> to stop it growing, for example at 560px, with{' '}
+        <code>side</code> placing it in a wider room. Try it in the demo’s
+        controls, which win over the choice.
+      </li>
+      <li>
+        Its room is its anchor’s. In a <a href={publicUrl('layout')}>Layout</a>,
+        that’s the column it’s in, so it stays beside a sidebar, not under it.
+        The kitchen sink’s island pages show this.
+      </li>
+      <li>
+        <strong>Demo:</strong> the player’s buttons are logged, and so is the
+        choice.
+      </li>
+    </ul>
+    <CodeView code={placedAndSizedCode} />
+    <PlacedAndSized />
   </>
 );
 
@@ -983,4 +1251,5 @@ export const islandCompositionDemos = [
   AsASliver,
   WithoutAHeaderStop,
   WithoutStops,
+  PlacedAndSized,
 ];

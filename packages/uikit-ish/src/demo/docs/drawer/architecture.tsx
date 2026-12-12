@@ -24,7 +24,15 @@ const holdCode = `// useHeldTouch, in short: a touch on the strip is its own fro
 const hold = (event) => {
   if (event.cancelable) event.preventDefault();
 };
-area.addEventListener('touchstart', hold, { passive: false });
+// Its start cancelled at the window, after Base UI's swipe has taken it.
+const holdLater = (event) => {
+  window.addEventListener(
+    'touchstart',
+    (later) => later === event && hold(later),
+    { once: true, passive: false },
+  );
+};
+area.addEventListener('touchstart', holdLater, { passive: false });
 area.addEventListener('touchmove', hold, { passive: false });`;
 /* eslint-enable unicorn/no-incorrect-template-string-interpolation */
 
@@ -130,6 +138,14 @@ export const DrawerArchitecture: FunctionComponent = () => (
         strip doesn’t pan (<code>touch-action: none</code>), can’t be selected
         and shows no callout. Nothing scrolls while you swipe, and iOS doesn’t
         take a slow or held swipe for a long press, which would cancel it.
+      </li>
+      <li>
+        The start is cancelled only once it reaches the window, in the same
+        event. Base UI’s swipe ignores a start that’s already cancelled, and
+        listeners on one element run in the order they were added. Cancelled on
+        the strip itself, the start would reach Base UI first only until its
+        handlers were added again, for example after the drawer had been open,
+        and from then on the strip wouldn’t swipe the drawer in anymore.
       </li>
     </ul>
     <CodeView code={holdCode} />

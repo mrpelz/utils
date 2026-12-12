@@ -95,9 +95,26 @@ export const IslandArchitecture: FunctionComponent = () => (
         the room it may take.
       </li>
       <li>
-        In a compact width, it spans the screen less 8px on each side. In a
-        regular width, it’s a floating panel at the inline start. It sits 8px
-        above the bottom, with the home indicator over its bottom margin.
+        Whether it’s compact follows the window’s width (compact below 768px),
+        unless <code>compact</code> says otherwise. In a compact width, it spans
+        the screen less 8px on each side. In a regular width, it’s a floating
+        panel, at the leading edge by default. It sits 8px above the bottom,
+        with the home indicator over its bottom margin.
+      </li>
+      <li>
+        In a regular width, <code>side</code> places it at the leading edge, the
+        trailing edge or the center, and <code>size</code> sets its width: 375px
+        by default, or <code>fill</code>, which grows with its room up to{' '}
+        <code>maxSize</code>. They set <code>data-side</code> and{' '}
+        <code>--uikit-floating-size</code> on it. Its width is always clamped to
+        its room less 10px on each side.
+      </li>
+      <li>
+        Its room is its anchor’s width, so it’s the column it’s in: beside a
+        sidebar, not over it, and clear of a sidebar floating over that column
+        (whose inset its anchor keeps clear). A{' '}
+        <a href={publicUrl('sheet')}>Sheet</a> card, which takes the same props,
+        is placed against the window instead, because it’s modal.
       </li>
     </ul>
     <CodeView code={treeCode} />
@@ -278,6 +295,17 @@ export const IslandArchitecture: FunctionComponent = () => (
       <li>
         <PartLink part="Island.Header" /> registers as the bar at the top of
         that scope, with a soft edge effect, unless it only holds a grabber.
+      </li>
+      <li>
+        The header lies over the content, which scrolls beneath it. The content
+        makes room for it with a{' '}
+        <PartLink
+          component="viewport"
+          part="Viewport.Padding"
+        />
+        . Without an <PartLink part="Island.Content" />, the header takes its
+        own room instead, so an island can be its header alone, for example a
+        player’s bar, as tall as that header.
       </li>
       <li>
         <PartLink part="Island.Grabber" /> shows that the island can be swiped

@@ -15,8 +15,15 @@
     overscroll-behavior: contain;
 
     /* Its ends: clear of the insets; the gap to its content is its
-       `Viewport.Padding`s' (a list's ends are its container's, see List). */
-    padding-block: var(--uikit-page-safe-top) var(--uikit-page-safe-bottom);
+       `Viewport.Padding`s' (a list's ends are its container's, see List).
+       Its end clear of the keyboard too, where its content layer leaves
+       that to it (`--uikit-viewport-keyboard-room`, see Viewport): it goes
+       on behind it. */
+    padding-block: var(--uikit-page-safe-top)
+      max(
+        var(--uikit-page-safe-bottom),
+        var(--uikit-viewport-keyboard-room, 0px)
+      );
     padding-inline-start: var(--uikit-layout-inset-start, 0);
 
     /* The safe area: its content below the top inset, its end scrolling
@@ -28,6 +35,7 @@
     & > * {
       --uikit-safe-area-inset-top: 0px;
       --uikit-safe-area-inset-bottom: 0px;
+      --uikit-viewport-keyboard-room: 0px;
     }
 
     /* A header within it: its bar anchored (fixed, not within its padding),

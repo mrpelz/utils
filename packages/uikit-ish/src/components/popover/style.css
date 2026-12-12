@@ -136,7 +136,7 @@
     --uikit-viewport-edge-background: transparent;
     --uikit-viewport-edge-veil: 0.75;
 
-    & .uikit-viewport-edge-effect[data-edge-effect='soft']::before {
+    & .uikit-viewport-edge-effect:is([data-edge-effect='soft'], [data-edge-effect='veiled'])::before {
       backdrop-filter: none;
     }
 

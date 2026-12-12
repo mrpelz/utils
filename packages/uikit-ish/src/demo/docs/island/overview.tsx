@@ -10,6 +10,7 @@ import {
 } from '../../../components/index.js';
 import { Component } from '../../tooling/frame/component.js';
 import { useLog } from '../../tooling/frame/log.js';
+import { usePresentation } from '../../tooling/frame/presentation.js';
 import {
   usePartControls,
   usePropControl,
@@ -73,17 +74,20 @@ const LiveView: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, true, 'phone');
+
   return (
     <Component
       hasWallpaper
       isExpanded
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Island"
     >
       <Viewport.Content {...partProps['Viewport.Content']} />
@@ -93,6 +97,7 @@ const LiveView: FunctionComponent = () => {
       >
         <Island.Root
           key={`${key}`}
+          compact={presentation === 'phone'}
           {...props}
         >
           <Island.Header {...partProps['Island.Header']}>
@@ -346,8 +351,11 @@ export const IslandOverview: FunctionComponent = () => (
     <ul>
       <li>
         Compact: 8px from the screen’s sides and bottom (the home indicator sits
-        over its bottom margin), with 42px corners. Regular: a floating panel at
-        the inline start, up to 375px wide.
+        over its bottom margin), with 42px corners. Regular: a floating panel,
+        375px wide at the leading edge by default. <code>side</code> moves it to
+        the trailing edge or the center, and <code>size</code> sets its width,
+        or makes it <code>fill</code> its room, up to <code>maxSize</code>. Its
+        room is its anchor’s, so it sits beside a sidebar, not over it.
       </li>
       <li>
         Its box is what it shows: as tall as its stop (or, without stops, its

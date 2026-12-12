@@ -27,7 +27,12 @@ import {
   useGroupStops,
   useSnap,
 } from '../sheet/snap.js';
-import { cn, useForwardedRef, withStyle } from '../utils/main.js';
+import {
+  cn,
+  floatingPanelAttributes,
+  useForwardedRef,
+  withStyle,
+} from '../utils/main.js';
 import {
   EdgeEffects,
   useAnchorRegistration,
@@ -488,9 +493,13 @@ const Root = forwardRef<HTMLDivElement, IslandRootProps>(
     {
       children,
       className,
+      compact,
       context,
       defaultSnapPoint,
+      maxSize,
       onSnapPointChange,
+      side,
+      size,
       snapPoint,
       style,
       ...props
@@ -499,10 +508,13 @@ const Root = forwardRef<HTMLDivElement, IslandRootProps>(
   ) => {
     const ref = useForwardedRef(forwardedRef);
     const scroller = useRef<HTMLDivElement>(null);
+    // Its place and width on a regular width (see style.css).
+    const floating = floatingPanelAttributes({ maxSize, side, size });
     // Its capsule's glass's tone, its content's color scheme (see Glass).
     const panel = useRef<HTMLDivElement>(null);
     const scheme = useGlassScheme(panel, context);
-    const isRegular = useSizeClass() === 'regular';
+    const sizeClass = useSizeClass();
+    const isRegular = !(compact ?? sizeClass === 'compact');
     const maxHeight = useMaxHeight(ref);
     // Its header's scope (see Viewport.Padding): its own.
     const [scope] = useState(() => ({}));
@@ -596,10 +608,12 @@ const Root = forwardRef<HTMLDivElement, IslandRootProps>(
               <div
                 ref={ref}
                 data-regular={flag(isRegular)}
+                data-side={floating['data-side']}
                 data-sliver={flag(isSliver)}
                 data-snap={flag(isSnapping)}
                 style={withStyle(
                   {
+                    ...floating.style,
                     '--uikit-island-max-height':
                       maxHeight === undefined
                         ? undefined

@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 
 import type { GlassSurfaceProps } from '../glass/main.js';
 import type { GlassModeProps } from '../glass/props.js';
+import type { FloatingPanelProps } from '../utils/main.js';
 import type { ViewportEdgeEffect } from '../viewport/main.js';
 
 export type SheetDetent = 'large' | 'medium';
@@ -52,7 +53,10 @@ export type SheetSnapGroupProps = ComponentProps<'div'> & {
 };
 
 export type SheetPopupProps = Omit<BaseDrawer.Popup.Props, 'ref'> &
-  GlassSurfaceProps & {
+  GlassSurfaceProps &
+  // (A card's place and width, `regular` `card` only: within the window,
+  // over the whole page; not a form sheet's.)
+  FloatingPanelProps & {
     /**
      * Its background (as a page's, see `Page.Root`): `grouped` for grouped
      * lists in it (their own background then transparent), `plain` for plain
@@ -83,8 +87,9 @@ export type SheetPopupProps = Omit<BaseDrawer.Popup.Props, 'ref'> &
     /**
      * What it is in a regular width (a tablet's; not `compact`): `form`, a
      * form sheet, centered (e.g. for editing); `card`, a card from the bottom
-     * at the leading edge (as a regular `Island`: 375px wide, 10px in), its
-     * `detent`, swiping and snapping kept (e.g. over a map).
+     * (as a regular `Island`: placed by `side`, as wide as `size`, 10px from
+     * the window's sides), its `detent`, swiping and snapping kept (e.g.
+     * over a map).
      * @default 'form'
      */
     regular?: SheetRegular;

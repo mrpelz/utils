@@ -7,6 +7,7 @@ import {
 } from '../../tooling/guide/props-table.js';
 import { PartLink } from '../../tooling/guide/sections.js';
 import { publicUrl } from '../../tooling/public-url.js';
+import { floatingPanelRows } from '../floating-panel.js';
 import { glassModeRow } from '../glass-mode.js';
 
 // Every part's props, for the parts page (all) and the overview (its key
@@ -46,6 +47,26 @@ export const islandRootRows: readonly PropRow[] = [
       at its current stop.
     </>,
   ],
+  [
+    'compact',
+    'boolean',
+    'by the window’s width (compact below 768px)',
+    <>
+      Spans the screen less 8px on each side, as on a phone. When it isn’t
+      compact, it’s a floating panel, placed by <code>side</code> and as wide as{' '}
+      <code>size</code>.
+    </>,
+  ],
+  ...floatingPanelRows(
+    <>
+      its room: its anchor’s width, so beside a sidebar, and clear of a{' '}
+      <PartLink
+        component="layout"
+        part="Layout.Column"
+      />{' '}
+      floating over it
+    </>,
+  ),
   glassSurfaceRow('the island'),
   [
     'children',
@@ -87,6 +108,35 @@ export const islandHeaderRows: readonly PropRow[] = [
         part="Island.SnapGroup"
       />{' '}
       right after the grabber).
+    </>,
+  ],
+  [
+    'edgeEffect',
+    union('soft', 'veiled', 'hard', 'none'),
+    code(union('soft')),
+    <>
+      Its scroll edge effect, as the content scrolls under it (like a{' '}
+      <PartLink
+        component="viewport"
+        part="Viewport.Anchor"
+      />
+      ’s). <code>soft</code>: the content fades out under it, without a blur on
+      the island’s glass. <code>veiled</code>: the same here. <code>hard</code>:
+      a solid backing with a dividing line. <code>none</code>: nothing, which is
+      also what a header with only a grabber gets.
+    </>,
+  ],
+  [
+    'edgeTint',
+    'string',
+    undefined,
+    <>
+      A color for its edge effect, shown at rest too (like a{' '}
+      <PartLink
+        component="viewport"
+        part="Viewport.Anchor"
+      />
+      ’s).
     </>,
   ],
   ...elementRows('div', 'HTMLDivElement'),

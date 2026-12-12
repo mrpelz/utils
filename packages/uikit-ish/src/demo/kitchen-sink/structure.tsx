@@ -791,8 +791,11 @@ const PageControlApp: FunctionComponent = () => {
               key={title}
               className="page-control-demo-page"
             >
-              <h3>{title}</h3>
-              <p>{text}</p>
+              {/* (Clear of a floating sidebar, see `Layout.Inset`.) */}
+              <Layout.Inset>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </Layout.Inset>
             </Pager.Page>
           ))}
         </Pager.Root>
@@ -845,8 +848,11 @@ const PagerVerticalApp: FunctionComponent = () => {
               key={title}
               className="page-control-demo-page"
             >
-              <h3>{title}</h3>
-              <p>{text}</p>
+              {/* (Clear of a floating sidebar, see `Layout.Inset`.) */}
+              <Layout.Inset>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </Layout.Inset>
             </Pager.Page>
           ))}
         </Pager.Root>
@@ -1226,7 +1232,7 @@ const ColumnPage: FunctionComponent<{
   title: string;
   transparent?: boolean;
 }> = ({ rows = 6, title, transparent = false }) => (
-  <div
+  <Layout.Inset
     className={
       transparent
         ? 'kitchen-sink-column-page kitchen-sink-transparent'
@@ -1248,7 +1254,7 @@ const ColumnPage: FunctionComponent<{
         </List.Group>
       </List.Section>
     </List.Root>
-  </div>
+  </Layout.Inset>
 );
 
 /** A stack's example children: buttons (enabled, see shared.tsx). */

@@ -31,6 +31,12 @@ export const propOptionsGuideSwipeArea = {
   width: [undefined, 20, 44] as const,
 };
 
+/** `Layout.Inset`: its element, or another (`render`). */
+export const propOptionsGuideInset = {
+  ...elementOptions,
+  render: [undefined, new MappedProp(<section />, '[<section />]')] as const,
+};
+
 /**
  * A column's own props in a view, its defaults first: floating, clear of a
  * floating one, its size controlled (the app's: none of its own state's).

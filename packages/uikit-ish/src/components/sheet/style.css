@@ -255,7 +255,7 @@
 
       /* Nor a blur (its backdrop the glass's tint, blurred over it: the
          tint twice). */
-      & .uikit-sheet-panel > .uikit-viewport-edge-effect[data-edge-effect='soft']::before {
+      & .uikit-sheet-panel > .uikit-viewport-edge-effect:is([data-edge-effect='soft'], [data-edge-effect='veiled'])::before {
         backdrop-filter: none;
       }
     }
@@ -326,20 +326,32 @@
       );
     }
 
-    /* A card (regular, `regular` `card`, see main.tsx): from the bottom at
-       the leading edge, as a regular Island (375px wide, 10px in; 8px from
-       the bottom, floating, see above), up to 64px below the top (10px
-       below the top inset, at least), all its corners round; its detent's
-       look (medium: as high as its content; large: as high as it may be).
-       Floating: none of the bottom inset left for its content. */
+    /* A card (regular, `regular` `card`, see main.tsx): from the bottom, as
+       a regular Island, within the window (over the whole page, a sidebar
+       too): placed and as wide as its `side` and `size` say (`data-side`,
+       `--uikit-floating-size`; 375px at the leading edge by default), 10px
+       from the window's sides at least (8px from the bottom, floating, see
+       above), up to 64px below the top (10px below the top inset, at
+       least), all its corners round; its detent's look (medium: as high as
+       its content; large: as high as it may be). Floating: none of the
+       bottom inset left for its content. */
     &&[data-card] {
       --uikit-sheet-card-top: max(
         64px,
         var(--uikit-safe-area-inset-top, 0px) + 10px
       );
 
-      width: min(375px, 100% - 20px);
+      width: min(var(--uikit-floating-size, 375px), 100% - 20px);
       inset-inline: 10px auto;
+
+      &[data-side='inline-end'] {
+        inset-inline: auto 10px;
+      }
+
+      &[data-side='center'] {
+        inset-inline: 0;
+        margin-inline: auto;
+      }
 
       & > * {
         --uikit-safe-area-inset-bottom: 0px;
@@ -430,6 +442,16 @@
       height: 16px;
       flex: none;
       content: '';
+    }
+
+    /* Its header alone (no content to reserve its room, see
+       `Viewport.Padding`, beneath it; its panel without a box of its own
+       unless snapping): in the flow, a medium sheet as tall as it. */
+    :is(.uikit-sheet-popup, .uikit-sheet-panel):not(
+        :has(> .uikit-sheet-content)
+      )
+      > & {
+      position: relative;
     }
 
     /* Only a grabber: no bar (the content's own bars below it). */

@@ -258,6 +258,11 @@ export const LayoutArchitecture: FunctionComponent = () => (
         backgrounds run beneath it.
       </li>
       <li>
+        Content that isn’t in a page, such as a scroller of your own or a
+        pager’s pages filling the screen, does the same inside a{' '}
+        <PartLink part="Layout.Inset" />, which pads its start by that size.
+      </li>
+      <li>
         This is an inherited property that changes on every frame, which the iOS
         rules otherwise avoid. It only happens during a sidebar’s slide, now and
         then, and the property isn’t registered or transitioned.

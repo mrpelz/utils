@@ -94,6 +94,14 @@ export type EdgeEffect = {
   tint: string | undefined;
 };
 
+/** An edge effect's strength, stacked anchors' strongest shown. */
+const effectRank: Record<ViewportEdgeEffect, number> = {
+  none: 0,
+  soft: 1,
+  veiled: 2,
+  hard: 3,
+};
+
 /**
  * A scope's anchors, and who's told of their changes. Their sizes measured
  * by one observer, all at once (told once): one anchor shown as another's
@@ -258,7 +266,8 @@ const createStore = (parent?: Store): Store => {
           entry.edge === edge &&
           entryEffect !== 'none';
         if (!hasEffect) continue;
-        if (entryEffect === 'hard' || effect === 'none') effect = entryEffect;
+        // (Stacked: the strongest, see `effectRank`.)
+        if (effectRank[entryEffect] > effectRank[effect]) effect = entryEffect;
         tint ??= entry.tint;
         const outer = entry.outer ?? 0;
         if (!(outer > size)) {

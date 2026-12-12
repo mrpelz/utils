@@ -25,6 +25,7 @@ import {
 import { ColorSchemeScope, useSettingsPortalProps } from '../settings/main.js';
 import {
   cn,
+  floatingPanelAttributes,
   reducedMotionOf,
   useForwardedRef,
   usePortalContainer,
@@ -545,7 +546,10 @@ const Popup = forwardRef<HTMLDivElement, SheetPopupProps>(
       container,
       context,
       detent = 'large',
+      maxSize,
       regular = 'form',
+      side,
+      size,
       style,
       ...props
     },
@@ -555,6 +559,8 @@ const Popup = forwardRef<HTMLDivElement, SheetPopupProps>(
     const panelRef = useRef<HTMLDivElement>(null);
     const isNotSwiped = useContext(NoSwipeContext);
     const { isBottom, isCard } = usePlacement(compactProp, regular);
+    // A card's place and width (see style.css; a form sheet's none).
+    const floating = floatingPanelAttributes({ maxSize, side, size });
     // Snapping by its groups (see `SnapGroup`, snap.ts), natively, from the
     // bottom: a medium one within its capsule, a large one moved up and
     // down; Base UI's swipes not its own.
@@ -630,6 +636,7 @@ const Popup = forwardRef<HTMLDivElement, SheetPopupProps>(
                 data-compact={isBottom ? '' : undefined}
                 data-detent={detent}
                 data-sheet-part="popup"
+                data-side={floating['data-side']}
                 data-snap={snapKind}
                 className={cn(
                   'uikit-sheet-popup',
@@ -641,7 +648,10 @@ const Popup = forwardRef<HTMLDivElement, SheetPopupProps>(
                   isNotSwiped || isSnapping ? '' : undefined
                 }
                 {...props}
-                style={withStyle(colorSchemeStyle(scheme), style)}
+                style={withStyle(
+                  { ...colorSchemeStyle(scheme), ...floating.style },
+                  style,
+                )}
               >
                 {/* Snapping (see snap.ts): the room it's scrolled up out of
                   (pressed, closed as the backdrop would), its panel, and its

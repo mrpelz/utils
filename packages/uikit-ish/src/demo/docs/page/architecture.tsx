@@ -111,6 +111,18 @@ export const PageArchitecture: FunctionComponent = () => (
         the page.
       </li>
       <li>
+        With the on-screen keyboard, a{' '}
+        <PartLink
+          component="viewport"
+          part="Viewport.Content"
+        />{' '}
+        around the page leaves its own end to the page. The page pads its end by
+        the keyboard’s height instead, if that’s more than its bottom inset. Its
+        last content scrolls up to just above the keyboard, while the page
+        itself goes on behind it. Pages nested in it don’t add the keyboard
+        again.
+      </li>
+      <li>
         The page’s content scrolls under the bars. The room under the bars comes
         from a{' '}
         <PartLink

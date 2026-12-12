@@ -19,6 +19,13 @@
     --uikit-layout-floating-size: 0px;
   }
 
+  /* An inset (see main.tsx's `Inset`): its start padded by a floating
+     column's width next to it (`--uikit-layout-inset-start`, set beside
+     one, see below; elsewhere none), as a page's. */
+  .uikit-layout-inset {
+    padding-inline-start: var(--uikit-layout-inset-start, 0);
+  }
+
   .uikit-layout-column {
     position: relative;
     display: flex;

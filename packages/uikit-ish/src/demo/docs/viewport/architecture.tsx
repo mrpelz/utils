@@ -92,9 +92,9 @@ export const ViewportArchitecture: FunctionComponent = () => (
         containing block of the screen’s fixed layers.
       </li>
       <li>
-        That box can resize, for example inside a content layer that’s resized
-        above the keyboard. Then the layers follow the box, without their own
-        keyboard transition.
+        That box can resize or move, for example a column dragged wider. When
+        that changes how much of it the keyboard covers, the layers follow the
+        box at once, without their own keyboard transition.
       </li>
       <li>
         While it’s mounted, the provider marks the window or the screen as an
@@ -117,8 +117,9 @@ export const ViewportArchitecture: FunctionComponent = () => (
     <ul>
       <li>
         <PartLink part="Viewport.Content" /> fills the screen and scrolls the
-        content, below the anchors. By default, the keyboard resizes it so it
-        ends above the keyboard. It can also let the keyboard cover it.
+        content, below the anchors. By default, its end is kept clear of the
+        keyboard, while its box still runs to the screen’s bottom. It can also
+        let the keyboard cover it.
       </li>
       <li>
         The content layer keeps the safe area clear as padding: on all sides,
@@ -291,6 +292,14 @@ export const ViewportArchitecture: FunctionComponent = () => (
         <strong>From the app:</strong> its screen, its scroller and its layers.
       </li>
       <li>
+        <strong>A least safe area:</strong> with <code>minSafeArea</code>, the
+        provider measures the system’s insets, again whenever the window
+        resizes, and writes the larger of each and the least size to the root’s{' '}
+        <code>--uikit-safe-area-inset-*</code>, in pixels. Pixels, because
+        scripts that keep things clear of the insets, such as a popover’s
+        collision padding, read those properties as lengths.
+      </li>
+      <li>
         <strong>Out:</strong> almost every component uses it. Bars and sheets
         anchor to it. Pages scroll and register with it. Popups take the
         keyboard’s inset and its keyboard accessory. Layouts and navigations
@@ -441,7 +450,7 @@ export const ViewportPaddingArchitecture: FunctionComponent = () => (
 
 const edgeSections: readonly Section[] = [
   ['drawn-by-the-scroller', 'Drawn by the scroller'],
-  ['soft-and-hard', 'Soft and hard'],
+  ['soft-and-hard', 'Soft, veiled and hard'],
   ['beyond-the-bars', 'Beyond the bars'],
 ];
 
@@ -503,7 +512,7 @@ export const ViewportEdgeEffectsArchitecture: FunctionComponent = () => (
       id="soft-and-hard"
       level={2}
     >
-      Soft and hard
+      Soft, veiled and hard
     </Heading>
     <ul>
       <li>
@@ -512,8 +521,18 @@ export const ViewportEdgeEffectsArchitecture: FunctionComponent = () => (
         dividing line.
       </li>
       <li>
-        An edge is hard if any anchor there is hard. It’s tinted by the first
-        tinted anchor.
+        Veiled is the soft blur with the scroller’s own background fading in
+        over it toward the edge, the same background a hard effect uses. It
+        lightens what’s beneath in a light color scheme and darkens it in a dark
+        one, so the bars stand apart from the content without a line. In a sheet
+        or over glass, a soft effect already fades into the surface’s
+        background, so veiled looks the same as soft there.
+      </li>
+      <li>
+        When several anchors share an edge, the strongest effect wins: hard,
+        then veiled, then soft. The edge is tinted by the first tinted anchor.
+        With transparency reduced to solid headers, soft and veiled both turn
+        hard.
       </li>
       <li>
         A hard backing is the scroller’s own background, read from it whenever
@@ -535,6 +554,8 @@ export const ViewportEdgeEffectsArchitecture: FunctionComponent = () => (
         On iOS 27, a bar at the top of the screen defaults to a hard effect,
         unless its page shows a background (see{' '}
         <a href={publicUrl('viewport/architecture/status-bar')}>Status bar</a>).
+        An effect set on the bar always wins over that default. A veiled bar
+        there meets the system’s own blur, just as a soft one does.
       </li>
     </ul>
 
@@ -625,8 +646,25 @@ export const ViewportKeyboardArchitecture: FunctionComponent = () => (
         the keyboard covers.
       </li>
       <li>
-        The content layer with <code>resize</code>, the default, ends above the
-        keyboard. With <code>overlay</code>, the keyboard covers it.
+        The content layer with <code>resize</code>, the default, keeps its end
+        clear of the keyboard: it pads its end by the keyboard’s height, so its
+        last content scrolls up to just above it. Its box isn’t shortened,
+        though. A form bar above the keyboard floats over the page, and a glass
+        keyboard shows what’s behind it, so the content goes on behind them
+        both. With <code>overlay</code>, the keyboard covers it, and its end
+        isn’t padded.
+      </li>
+      <li>
+        When the content layer holds something that scrolls on its own (a{' '}
+        <PartLink
+          component="page"
+          part="Page.Root"
+        />
+        , or a <a href={publicUrl('header')}>Header</a>,{' '}
+        <a href={publicUrl('layout')}>Layout</a> or{' '}
+        <a href={publicUrl('navigation')}>Navigation</a> around one), it leaves
+        that end padding to the page, which pads its own end by the keyboard’s
+        height. A bottom bar the keyboard covers doesn’t grow by it.
       </li>
       <li>
         A <a href={publicUrl('sheet/architecture#the-keyboard')}>Sheet</a> and

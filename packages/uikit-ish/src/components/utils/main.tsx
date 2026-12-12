@@ -24,6 +24,7 @@ import {
 
 import type {
   DelayedLens,
+  FloatingPanelProps,
   LogicalSide,
   PointerDrag,
   PointerDragHandlers,
@@ -37,12 +38,40 @@ import type {
 export type {
   ColorScheme,
   DelayedLens,
+  FloatingPanelProps,
+  FloatingSide,
+  FloatingSize,
   LogicalSide,
   PointerDrag,
   PointerDragHandlers,
   PortalContainer,
   SecondaryClickProps,
 } from './props.js';
+
+/**
+ * A floating panel's side and width (see `FloatingPanelProps`), for its
+ * element: `data-side`, and `--uikit-floating-size` (its width, clamped by
+ * its stylesheet to its room less its margins: `fill` its room's whole,
+ * up to `maxSize`).
+ */
+export const floatingPanelAttributes = ({
+  maxSize,
+  side = 'inline-start',
+  size = 375,
+}: FloatingPanelProps): {
+  'data-side': NonNullable<FloatingPanelProps['side']>;
+  style: { '--uikit-floating-size': string };
+} => {
+  // (`fill`: its room's whole, or up to `maxSize`.)
+  const fill = maxSize === undefined ? '100%' : `${String(maxSize)}px`;
+
+  return {
+    'data-side': side,
+    style: {
+      '--uikit-floating-size': size === 'fill' ? fill : `${String(size)}px`,
+    },
+  };
+};
 
 /**
  * Joins CSS class name strings, dropping empty entries and duplicates.
@@ -605,6 +634,12 @@ export const useForwardedRef = <T,>(
  * iOS otherwise takes it as a long press, its pointer cancelled (e.g. a
  * swipe area's swipe, snapping back). Nothing in it is tapped (no clicks
  * follow).
+ *
+ * Its start cancelled only once it's reached the window, after the
+ * element's own handlers: one ignoring a start already cancelled (Base
+ * UI's swipes, e.g. `Drawer.SwipeArea`'s) still takes it, whichever of
+ * them was added first (Preact adds a handler again, after this one, once
+ * it was taken away: e.g. a drawer's swipe area's, while it's open).
  */
 export const useHeldTouch = (
   ref: { current: HTMLElement | null },
@@ -613,13 +648,26 @@ export const useHeldTouch = (
   useLayoutEffect(() => {
     const { current: element } = ref;
     if (!element || !isShown) return undefined;
+    const view = element.ownerDocument.defaultView;
     const hold = (event: TouchEvent) => {
       if (event.cancelable) event.preventDefault();
     };
-    element.addEventListener('touchstart', hold, { passive: false });
+    // (Added as it passes the element: listened to at the window in the
+    // same dispatch, for this event only; cancelable, as the element's own
+    // listener isn't passive.)
+    const holdLater = (event: TouchEvent) => {
+      view?.addEventListener(
+        'touchstart',
+        (later: TouchEvent) => {
+          if (later === event) hold(later);
+        },
+        { once: true, passive: false },
+      );
+    };
+    element.addEventListener('touchstart', holdLater, { passive: false });
     element.addEventListener('touchmove', hold, { passive: false });
     return () => {
-      element.removeEventListener('touchstart', hold);
+      element.removeEventListener('touchstart', holdLater);
       element.removeEventListener('touchmove', hold);
     };
   }, [isShown, ref]);

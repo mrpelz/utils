@@ -349,7 +349,7 @@ export const popoverHeaderRows: readonly PropRow[] = [
   ],
   [
     'edgeEffect',
-    union('soft', 'hard', 'none'),
+    union('soft', 'veiled', 'hard', 'none'),
     code(union('soft')),
     <>
       Its scroll edge effect, as the body scrolls under it (like a{' '}
@@ -360,8 +360,9 @@ export const popoverHeaderRows: readonly PropRow[] = [
       ’s). <code>soft</code>: the body fades out under it, without a blur on the
       popover’s glass. It’s fully hidden under a share of the header (
       <code>--uikit-viewport-edge-veil</code>, 0 to 1; a popover’s is{' '}
-      <code>0.75</code>), and shows past it. <code>hard</code>: a solid backing
-      with a dividing line. <code>none</code>: nothing.
+      <code>0.75</code>), and shows past it. <code>veiled</code>: the same here.{' '}
+      <code>hard</code>: a solid backing with a dividing line. <code>none</code>
+      : nothing.
     </>,
   ],
   [

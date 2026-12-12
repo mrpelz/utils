@@ -64,8 +64,29 @@ export type ViewportScrollOptions = {
   threshold?: number;
 };
 
+/** A safe area inset's least size (px), per side, or every side's. */
+export type ViewportMinSafeArea =
+  | number
+  | {
+      bottom?: number;
+      left?: number;
+      right?: number;
+      top?: number;
+    };
+
 export type ViewportProviderProps = {
   children?: ReactNode;
+  /**
+   * The window's safe area insets at least this (px; a number: every
+   * side's, or per side): each the larger of the system's and it, so a
+   * real inset (a status bar, the home indicator, a camera cutout) is
+   * never added to. E.g. `{ top: 8 }`: bars not flush with a browser
+   * window's top edge, and as before in an app with a status bar. A
+   * provider of the window's only (no `screen`): a screen's insets are
+   * its own.
+   * @default none (the system's)
+   */
+  minSafeArea?: ViewportMinSafeArea;
   /**
    * The app's screen, when it isn't the window (e.g. a device's frame in a
    * page): the visual viewport within it (the keyboard's inset over its
@@ -118,7 +139,7 @@ export type ViewportContentSafeArea = ViewportSafeArea | 'auto';
  * (untinted: its scroller's own background, else the system background)
  * with a dividing line; `none`.
  */
-export type ViewportEdgeEffect = 'hard' | 'none' | 'soft';
+export type ViewportEdgeEffect = 'hard' | 'none' | 'soft' | 'veiled';
 
 export type ViewportAnchorProps = ComponentProps<'div'> & {
   /**
@@ -128,7 +149,11 @@ export type ViewportAnchorProps = ComponentProps<'div'> & {
   edge: ViewportEdge;
   /**
    * At the block start or end: its scroll edge effect, as content scrolls
-   * under it (and under what's stuck to it, see `useViewportEdgeElement`).
+   * under it (and under what's stuck to it, see `useViewportEdgeElement`):
+   * `soft`, a blur fading out; `veiled`, that blur with the scroller's own
+   * background fading in over it (lightening in a light scheme, darkening
+   * in a dark one); `hard`, a solid backing with a line; `none`. An edge's
+   * strongest wins (hard, veiled, soft).
    * On iOS 27 (`isIos27`, the app below the status bar), at the screen's
    * top (not in a sheet, popover or island, nor a portal container): `hard`
    * by default, beneath the system's status bar; `soft` still while its
@@ -242,8 +267,11 @@ export type ViewportContentProps = ComponentProps<'div'> &
      */
     alwaysBounce?: boolean;
     /**
-     * With the on-screen keyboard: resized to what's above it (default, so
-     * its end scrolls into view), or overlaid by it.
+     * With the on-screen keyboard: its end kept clear of it (`resize`,
+     * default: padded by its height, so its end scrolls into view; its box
+     * on to the screen's bottom, its content showing behind a form bar or a
+     * keyboard of glass; while its child scrolls on its own, that child's
+     * end padded instead, see Page), or overlaid by it.
      */
     keyboard?: 'overlay' | 'resize';
     /**

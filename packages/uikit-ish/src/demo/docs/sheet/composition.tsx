@@ -3,6 +3,7 @@ import { FunctionComponent, useMemo, useState } from 'react';
 import {
   ActionSheet,
   Button,
+  type FloatingPanelProps,
   Header,
   List,
   Navigation,
@@ -17,6 +18,10 @@ import {
 import { CodeView } from '../../tooling/frame/code-view.js';
 import { Component } from '../../tooling/frame/component.js';
 import { useLog } from '../../tooling/frame/log.js';
+import {
+  type Presentation,
+  usePresentation,
+} from '../../tooling/frame/presentation.js';
 import {
   type PartProps,
   usePartControls,
@@ -169,7 +174,9 @@ const pop = () => setKeys((current) => current.slice(0, -1));
   </Sheet.Content>
 </Sheet.Popup>`;
 
-const cardCode = `<Sheet.Popup compact={false} detent="medium" regular="card">
+const cardCode = `{/* At the leading edge, 375px wide (the defaults); or e.g.
+   side="inline-end" size={420}, or side="center" size="fill" maxSize={560}. */}
+<Sheet.Popup compact={false} detent="medium" regular="card">
   <Sheet.Header>…</Sheet.Header>
   <Sheet.Content>
     <Sheet.SnapGroup value="header" />
@@ -297,15 +304,18 @@ const Detents: FunctionComponent = () => {
     { provided: useProvidedState('sheet-composition-detents') },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation('sheet-composition-detents', false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[partControls]}
+      controls={[presentationControl, partControls]}
       id="sheet-composition-detents"
       log={log}
       screen="centered"
-      stage="phone"
-      state={[partState]}
+      stage={presentation}
+      state={[partState, presentationState]}
       title="Medium and large sheets"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -324,8 +334,10 @@ const Detents: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             detent="medium"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -408,8 +420,10 @@ const Detents: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             background="grouped"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -534,16 +548,19 @@ const CancelDone: FunctionComponent = () => {
     { provided: useProvidedState('sheet-composition-cancel-done') },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation('sheet-composition-cancel-done', false, 'phone');
+
   return (
     <Component
       hasInputGuards
       isInline
-      controls={[partControls]}
+      controls={[presentationControl, partControls]}
       id="sheet-composition-cancel-done"
       log={log}
       screen="centered"
-      stage="phone"
-      state={[partState]}
+      stage={presentation}
+      state={[partState, presentationState]}
       title="A sheet with Cancel and Done"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -571,8 +588,10 @@ const CancelDone: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             background="grouped"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -722,15 +741,18 @@ const WithoutAGrabber: FunctionComponent = () => {
     { provided: useProvidedState('sheet-composition-without-grabber') },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation('sheet-composition-without-grabber', false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[partControls]}
+      controls={[presentationControl, partControls]}
       id="sheet-composition-without-grabber"
       log={log}
       screen="centered"
-      stage="phone"
-      state={[partState]}
+      stage={presentation}
+      state={[partState, presentationState]}
       title="A sheet without a grabber"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -752,8 +774,10 @@ const WithoutAGrabber: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             detent="medium"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Toolbar.Root
@@ -880,15 +904,18 @@ const NavigationInside: FunctionComponent = () => {
     { provided: useProvidedState('sheet-composition-navigation') },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation('sheet-composition-navigation', false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[partControls]}
+      controls={[presentationControl, partControls]}
       id="sheet-composition-navigation"
       log={log}
       screen="centered"
-      stage="phone"
-      state={[partState]}
+      stage={presentation}
+      state={[partState, presentationState]}
       title="A navigation in a sheet"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -912,8 +939,10 @@ const NavigationInside: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             background="grouped"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -1089,17 +1118,20 @@ const FormSheet: FunctionComponent = () => {
     { provided: useProvidedState('sheet-composition-form-sheet') },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation('sheet-composition-form-sheet', false, 'tablet');
+
   return (
     <Component
       hasInputGuards
       isExpanded
       isInline
-      controls={[partControls]}
+      controls={[presentationControl, partControls]}
       id="sheet-composition-form-sheet"
       log={log}
       screen="centered"
-      stage="tablet"
-      state={[partState]}
+      stage={presentation}
+      state={[partState, presentationState]}
       title="A form sheet on a tablet"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -1121,7 +1153,9 @@ const FormSheet: FunctionComponent = () => {
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
             background="grouped"
-            compact={false}
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -1226,19 +1260,24 @@ const FormSheet: FunctionComponent = () => {
  * A place's sheet (medium: glass, snapping by its groups): its header a
  * stop of its own (`header`: an empty group, the capsule its bar alone;
  * not without `hasHeaderStop`), then a summary, its actions, its reviews;
- * a phone's, or (`isCard`) a tablet's card at the leading edge.
+ * a phone's, or a tablet's card (by its device: `presentation`), placed
+ * and sized by `floating` (its controls' first).
  */
 const placePopup = (
   addLog: (entry: string) => void,
-  isCard = false,
+  presentation: Presentation,
   hasHeaderStop = true,
   partProps: PartProps = {},
+  floating: FloatingPanelProps = {},
 ) => (
   <Sheet.Popup
     {...partProps['Sheet.Popup']}
-    compact={!isCard}
+    compact={partProps['Sheet.Popup']?.compact ?? presentation === 'phone'}
     detent="medium"
-    regular={isCard ? 'card' : undefined}
+    maxSize={partProps['Sheet.Popup']?.maxSize ?? floating.maxSize}
+    regular={partProps['Sheet.Popup']?.regular ?? 'card'}
+    side={partProps['Sheet.Popup']?.side ?? floating.side}
+    size={partProps['Sheet.Popup']?.size ?? floating.size}
   >
     <Sheet.Header {...partProps['Sheet.Header']}>
       <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -1454,16 +1493,19 @@ const OpeningAtAStop: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       hasWallpaper
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Opening at a stop"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -1506,7 +1548,7 @@ const OpeningAtAStop: FunctionComponent = () => {
               </Sheet.Trigger>
             ))}
           </Stack>
-          {placePopup(addLog, undefined, undefined, partProps)}
+          {placePopup(addLog, presentation, undefined, partProps)}
         </Sheet.Root>
       </Viewport.Content>
     </Component>
@@ -1560,16 +1602,19 @@ const WithoutAHeaderStop: FunctionComponent = () => {
     { provided: useProvidedState('sheet-composition-without-a-header-stop') },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation('sheet-composition-without-a-header-stop', false, 'phone');
+
   return (
     <Component
       hasWallpaper
       isInline
-      controls={[partControls]}
+      controls={[presentationControl, partControls]}
       id="sheet-composition-without-a-header-stop"
       log={log}
       screen="centered"
-      stage="phone"
-      state={[partState]}
+      stage={presentation}
+      state={[partState, presentationState]}
       title="Without a header stop"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -1593,19 +1638,28 @@ const WithoutAHeaderStop: FunctionComponent = () => {
               </Button.Label>
             </Sheet.Trigger>
           </Stack>
-          {placePopup(addLog, false, false, partProps)}
+          {placePopup(addLog, presentation, false, partProps)}
         </Sheet.Root>
       </Viewport.Content>
     </Component>
   );
 };
 
+/** A card's places and widths, a trigger each (see `CardOnATablet`). */
+const cardPlacements = [
+  ['Leading', {}],
+  ['Trailing, 420px', { side: 'inline-end', size: 420 }],
+  ['Centered, Up to 560px', { maxSize: 560, side: 'center', size: 'fill' }],
+] as const satisfies readonly (readonly [string, FloatingPanelProps])[];
+
 /**
- * A tablet's card (`regular` `card`): the place's sheet at the leading
- * edge, snapping as on a phone, over the page.
+ * A tablet's card (`regular` `card`): the place's sheet, snapping as on a
+ * phone, over the page; placed and sized by the trigger it's opened from
+ * (`side`, `size`, `maxSize`; its controls' first).
  */
 const CardOnATablet: FunctionComponent = () => {
   const [log, addLog] = useLog();
+  const [placement, setPlacement] = useState<FloatingPanelProps>({});
 
   const [partControls, partProps, partState] = usePartControls(
     useMemo(
@@ -1627,7 +1681,14 @@ const CardOnATablet: FunctionComponent = () => {
             'Sheet.Content': [],
             'Sheet.Grabber': [],
             'Sheet.Header': [],
-            'Sheet.Popup': ['compact', 'detent', 'regular'],
+            'Sheet.Popup': [
+              'compact',
+              'detent',
+              'maxSize',
+              'regular',
+              'side',
+              'size',
+            ],
             'Sheet.Root': [],
             'Sheet.SnapGroup': ['value'],
             'Sheet.Title': ['render'],
@@ -1647,36 +1708,49 @@ const CardOnATablet: FunctionComponent = () => {
     { provided: useProvidedState('sheet-composition-card') },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation('sheet-composition-card', false, 'tablet');
+
   return (
     <Component
       hasWallpaper
       isExpanded
       isInline
-      controls={[partControls]}
+      controls={[presentationControl, partControls]}
       id="sheet-composition-card"
       log={log}
       screen="centered"
-      stage="tablet"
-      state={[partState]}
+      stage={presentation}
+      state={[partState, presentationState]}
       title="A card on a tablet"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
         <Sheet.Root {...partProps['Sheet.Root']}>
-          <Sheet.Trigger
-            {...partProps['Sheet.Trigger']}
-            render={
-              <Button.Root
-                {...partProps['Button.Root']}
-                size="large"
-                variant="bordered-prominent"
-              />
-            }
+          <Stack
+            wrap
+            align="center"
+            axis="horizontal"
           >
-            <Button.Label {...partProps['Button.Label']}>
-              Show Place
-            </Button.Label>
-          </Sheet.Trigger>
-          {placePopup(addLog, true, undefined, partProps)}
+            {cardPlacements.map(([label, floating]) => (
+              <Sheet.Trigger
+                key={label}
+                {...partProps['Sheet.Trigger']}
+                render={
+                  <Button.Root
+                    {...partProps['Button.Root']}
+                    size="large"
+                    variant="bordered-prominent"
+                  />
+                }
+                onClick={() => setPlacement(floating)}
+              >
+                <Button.Label {...partProps['Button.Label']}>
+                  {label}
+                </Button.Label>
+              </Sheet.Trigger>
+            ))}
+          </Stack>
+          {placePopup(addLog, presentation, undefined, partProps, placement)}
         </Sheet.Root>
       </Viewport.Content>
     </Component>
@@ -1984,8 +2058,18 @@ export const SheetComposition: FunctionComponent = () => (
           component="island"
           part="Island.Root"
         />{' '}
-        (375px wide, 10px in), up to 64px below the top, with the page next to
-        it.
+        (375px wide, 10px in, its defaults), up to 64px below the top, with the
+        page next to it.
+      </li>
+      <li>
+        Each button opens it in a different place. <strong>Leading</strong> is
+        the default: at the leading edge, 375px wide.{' '}
+        <strong>Trailing, 420px</strong> sets <code>side</code> and{' '}
+        <code>size</code>, which leaves the page’s leading side clear.{' '}
+        <strong>Centered, Up to 560px</strong> fills the window with{' '}
+        <code>size=&quot;fill&quot;</code>, stops growing at{' '}
+        <code>maxSize</code>, and sits in the middle. Being modal, a card is
+        placed against the window, so it covers a sidebar too.
       </li>
       <li>
         It keeps its detent, swiping and snapping, as on a phone. That suits a
@@ -2002,7 +2086,8 @@ export const SheetComposition: FunctionComponent = () => (
         ; otherwise the window decides, from 768px).
       </li>
       <li>
-        <strong>Demo:</strong> the place, and logging its buttons.
+        <strong>Demo:</strong> the place, and logging its buttons. Its controls
+        win over the button it was opened from.
       </li>
     </ul>
     <CodeView code={cardCode} />

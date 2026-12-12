@@ -5,7 +5,6 @@ import {
   List,
   Sheet,
   Toolbar,
-  useSizeClass,
   Viewport,
 } from '../../../components/index.js';
 import { Component } from '../../tooling/frame/component.js';
@@ -52,12 +51,7 @@ const LiveView: FunctionComponent = () => {
     propOptionsOverviewPopup,
     { external: externalPopup, title: 'Sheet.Popup' },
   );
-  const sizeClass = useSizeClass();
-  // (Unset, by the window's size class; or a phone's, or a tablet's.)
-  const isTablet =
-    content.layout === undefined
-      ? sizeClass === 'regular'
-      : content.layout === 'tablet';
+  const isTablet = content.presentation === 'tablet';
   const isGlobal = content.portal === 'global';
 
   const [partControls, partProps, partState] = usePartControls(
@@ -228,7 +222,7 @@ export const SheetOverview: FunctionComponent = () => (
       <li>
         A focused task above the page, built on Base UI’s <code>Drawer</code>.
         On a phone, it comes from the bottom, large or medium. On a tablet, it’s
-        a form sheet in the center, or a card at the leading edge.
+        a form sheet in the center, or a card from the bottom.
       </li>
       <li>
         It’s modal, with the page dimmed behind it. Its buttons, a press outside
@@ -386,8 +380,9 @@ export const SheetOverview: FunctionComponent = () => (
         When it isn’t compact (on windows from 768px, or with{' '}
         <code>compact={'{false}'}</code>), it’s a form sheet in the center, up
         to 936px by 852px. With <code>regular=&quot;card&quot;</code>, it’s a
-        card from the bottom at the leading edge, 375px wide, which keeps its
-        detent, swiping and snapping.
+        card from the bottom, which keeps its detent, swiping and snapping. A
+        card sits at the leading edge, 375px wide, by default; <code>side</code>{' '}
+        and <code>size</code> place and size it.
       </li>
       <li>
         It slides up as it opens, and the page behind it dims (by 20%, or 48% in

@@ -161,7 +161,7 @@ export const propOptionsArrow = {
 /** `Popover.Header`: its own element, its edge effect. */
 export const propOptionsHeader = {
   ...propOptionsElement,
-  edgeEffect: [undefined, 'soft', 'hard', 'none'] as const,
+  edgeEffect: [undefined, 'soft', 'veiled', 'hard', 'none'] as const,
   edgeTint: [undefined, 'rgb(255 59 48 / 30%)'] as const,
 };
 

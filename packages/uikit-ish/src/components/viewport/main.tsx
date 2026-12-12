@@ -100,6 +100,7 @@ export type {
   ViewportEdgeEffect,
   ViewportOverscrollProps,
   ViewportPaddingProps,
+  ViewportMinSafeArea,
   ViewportProviderProps,
   ViewportSafeArea,
   SizeClass,
@@ -459,8 +460,75 @@ const useScreenHold = (screen: PortalContainer | null | undefined) => {
 const boxDrivenAttribute = 'data-uikit-viewport-box-driven';
 
 /** Provides the visual viewport and scroll tracking (see above). */
+/** Its least safe area insets, per side (see `minSafeArea`). */
+const minSafeAreaSides = (minSafeArea: ViewportProviderProps['minSafeArea']) =>
+  (['top', 'right', 'bottom', 'left'] as const).map((side) => {
+    const size =
+      typeof minSafeArea === 'number' ? minSafeArea : minSafeArea?.[side];
+    return [side, size] as const;
+  });
+
+/**
+ * The window's least safe area insets, while mounted (a screen's
+ * provider's not): each side given, the larger of the system's (`env()`,
+ * measured on a probe, again as the window resizes, e.g. rotated) and it,
+ * set on the root in px (scripts reading the custom properties parse a
+ * length, see `useCollision`).
+ */
+const useMinSafeArea = (
+  minSafeArea: ViewportProviderProps['minSafeArea'],
+  isWindow: boolean,
+) => {
+  // (By value: an object written in place, new each render.)
+  const key = JSON.stringify(
+    isWindow
+      ? minSafeAreaSides(minSafeArea).filter(
+          ([, size]) => typeof size === 'number',
+        )
+      : [],
+  );
+  useLayoutEffect(() => {
+    const sides = JSON.parse(key) as [
+      'bottom' | 'left' | 'right' | 'top',
+      number,
+    ][];
+    if (sides.length === 0) return undefined;
+    const { style } = document.documentElement;
+    const probe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText =
+      'position: fixed; inset: 0 auto auto 0; width: 0; height: 0; ' +
+      'visibility: hidden; pointer-events: none; padding: ' +
+      'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) ' +
+      'env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);';
+    document.body.append(probe);
+    const apply = () => {
+      const measured = getComputedStyle(probe);
+      for (const [side, size] of sides) {
+        const system = Number.parseFloat(
+          measured.getPropertyValue(`padding-${side}`),
+        );
+        style.setProperty(
+          `--uikit-safe-area-inset-${side}`,
+          `${String(Math.max(system || 0, size))}px`,
+        );
+      }
+    };
+    apply();
+    addEventListener('resize', apply);
+    return () => {
+      removeEventListener('resize', apply);
+      probe.remove();
+      for (const [side] of sides) {
+        style.removeProperty(`--uikit-safe-area-inset-${side}`);
+      }
+    };
+  }, [key]);
+};
+
 const Provider: FunctionComponent<ViewportProviderProps> = ({
   children,
+  minSafeArea,
   screen: ownScreen,
   scroller,
   scrollsToTop = true,
@@ -468,6 +536,7 @@ const Provider: FunctionComponent<ViewportProviderProps> = ({
   // Its screen: its own, or the provided portal container's (e.g. a
   // device's frame), or none (the window's).
   const screen = usePortalContainer(ownScreen);
+  useMinSafeArea(minSafeArea, screen === null || screen === undefined);
   const [visual, setVisual] = useState(() => readVisual());
   const [scroll] = useState(createScrollStore);
   // Tracked without a `scroller`: the page filling its screen (see

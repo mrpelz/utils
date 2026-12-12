@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/explicit-module-boundary-types -- JavaScript, typed via JSDoc */
+/* eslint-disable no-await-in-loop -- browser steps are sequential by design */
 
 import assert from 'node:assert/strict';
 
@@ -29,9 +30,119 @@ const metric = async (page, term) => {
 };
 
 /** @type {import('../lib.js').Test[]} */
+/**
+ * A safe area inset's custom property on the root, read (an expression).
+ *
+ * @param {string} side
+ */
+const inset = (side) =>
+  `getComputedStyle(document.documentElement).getPropertyValue(${JSON.stringify(`--uikit-safe-area-inset-${side}`)}).trim()`;
+
 export const tests = [
   {
+    name: 'viewport: a least safe area inset, the larger of it and the system’s, in px; none set, the system’s alone',
+    /**
+     * @param {Page} page
+     */
+    run: async (page) => {
+      const insets = () =>
+        page.evaluate(`[${inset('top')}, ${inset('bottom')}]`);
+
+      // (The docs' provider sets none.)
+      await page.open('viewport');
+      assert.deepEqual(await insets(), ['0px', '0px'], 'none set');
+
+      // (The kitchen sink's: `{ top: 8 }`.)
+      await page.browser.send('Page.navigate', { url: 'about:blank' });
+      await page.browser.send('Page.navigate', {
+        url: `${page.url}kitchen-sink#viewport`,
+      });
+      await sleep(3000);
+      assert.deepEqual(await insets(), ['8px', '0px'], 'no system inset');
+
+      await page.browser.send('Emulation.setSafeAreaInsetsOverride', {
+        insets: { bottom: 34, left: 0, right: 0, top: 47 },
+      });
+      const { height, width } = await page.evaluate(
+        '({ height: innerHeight, width: innerWidth })',
+      );
+      await page.browser.send('Emulation.setDeviceMetricsOverride', {
+        deviceScaleFactor: 1,
+        height,
+        mobile: false,
+        width: width - 1,
+      });
+      await sleep(500);
+      assert.deepEqual(
+        await insets(),
+        ['47px', '34px'],
+        'a larger system inset, not added to',
+      );
+      await page.browser.send('Emulation.setSafeAreaInsetsOverride', {
+        insets: {},
+      });
+      await page.browser.send('Emulation.clearDeviceMetricsOverride');
+    },
+  },
+  {
+    name: 'viewport: a veiled edge, its blur under the scroller’s own background (light: lightening; dark: darkening); a soft one, the blur alone',
+    /**
+     * @param {Page} page
+     */
+    run: async (page) => {
+      /**
+       * A kitchen sink edge page's top edge effect, content scrolled under
+       * it: its kind, its veil's color, its blur.
+       *
+       * @param {string} key
+       * @param {'dark' | 'light'} scheme
+       */
+      const edgeOf = async (key, scheme) => {
+        await page.browser.send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-color-scheme', value: scheme }],
+        });
+        await page.browser.send('Page.navigate', { url: 'about:blank' });
+        await page.browser.send('Page.navigate', {
+          url: `${page.url}kitchen-sink#viewport,${key}`,
+        });
+        await sleep(3000);
+        await page.evaluate(`(() => {
+          const scroller = [...document.querySelectorAll('.uikit-viewport-content')].findLast((element) => element.scrollHeight > element.clientHeight + 20);
+          scroller.scrollTop = 120;
+        })()`);
+        await sleep(500);
+        return page.evaluate(`(() => {
+          const effect = [...document.querySelectorAll('.uikit-viewport-edge-effect[data-edge=block-start]')].at(-1);
+          const before = getComputedStyle(effect, '::before');
+          return { background: before.backgroundColor, blur: before.backdropFilter, kind: effect.dataset.edgeEffect };
+        })()`);
+      };
+
+      for (const [scheme, color] of /** @type {const} */ ([
+        ['light', 'rgb(255, 255, 255)'],
+        ['dark', 'rgb(0, 0, 0)'],
+      ])) {
+        const veiled = await edgeOf('viewport/veiled', scheme);
+        assert.equal(veiled.kind, 'veiled');
+        // (Its scroller paints none here: the system background, as seen.)
+        assert.equal(
+          veiled.background,
+          color,
+          `${scheme}: lightening/darkening`,
+        );
+        assert.match(veiled.blur, /blur/u, `${scheme}: blurred`);
+
+        const soft = await edgeOf('viewport/soft', scheme);
+        assert.equal(soft.kind, 'soft');
+        assert.equal(soft.background, 'rgba(0, 0, 0, 0)', `${scheme}: no veil`);
+      }
+    },
+  },
+  {
     name: 'viewport: the visual viewport, as custom properties',
+    /**
+     * @param {Page} page
+     */
     run: async (page) => {
       await page.open('viewport');
       const [properties, size] = await page.evaluate(`(() => {
@@ -49,6 +160,9 @@ export const tests = [
   },
   {
     name: 'viewport: scroll tracking turns past a threshold',
+    /**
+     * @param {Page} page
+     */
     run: async (page) => {
       await page.open('viewport');
       // Something to scroll (raw, the page is as high as the demo).
@@ -75,6 +189,9 @@ export const tests = [
   },
   {
     name: 'viewport: bars at the visual viewport',
+    /**
+     * @param {Page} page
+     */
     run: async (page) => {
       await page.open('viewport-bar');
       const bar = await page.evaluate(`(() => {
@@ -88,6 +205,9 @@ export const tests = [
   },
   {
     name: 'viewport: anchors at each edge, the content layer; the keyboard pushes (or covers) them',
+    /**
+     * @param {Page} page
+     */
     run: async (page) => {
       const shown = { $rest: true, shown: true };
       await page.open('viewport-anchors', 'light', {
@@ -126,7 +246,16 @@ export const tests = [
       const keyboard = await boxes();
       assert.equal(keyboard.bottom[3], 300, 'pushed');
       assert.equal(keyboard.leading[3], 300, 'sides');
-      assert.equal(keyboard.layer[3], 300, 'resized');
+      // The layer on behind the keyboard (what's over it, e.g. a form bar,
+      // a keyboard of glass, showing its content), its end clear of it: its
+      // end padding the keyboard's.
+      /** The content layer's end padding. */
+      const endPadding = () =>
+        page.evaluate(
+          `getComputedStyle([...document.querySelectorAll(${JSON.stringify('div')})].find((element) => getComputedStyle(element).position === 'fixed' && getComputedStyle(element).overflowY === 'auto')).paddingBottom`,
+        );
+      assert.equal(keyboard.layer[3], 0, 'resized: on behind it');
+      assert.equal(await endPadding(), '300px', 'resized: its end clear');
 
       await page.setState(1, { keyboard: 'cover' });
       await page.setState(4, { keyboard: 'overlay' });
@@ -134,6 +263,7 @@ export const tests = [
       const covered = await boxes();
       assert.equal(covered.bottom[3], 0, 'covered');
       assert.equal(covered.layer[3], 0, 'overlaid');
+      assert.equal(await endPadding(), '0px', 'overlaid: its end too');
 
       // Right to left: leading is the right.
       await page.evaluate(
@@ -143,6 +273,37 @@ export const tests = [
       const rtl = await boxes();
       assert.equal(rtl.leading[2], 0, 'leading at the right');
       assert.equal(rtl.trailing[0], 0, 'trailing at the left');
+    },
+  },
+  {
+    name: 'viewport: with the keyboard, a content layer holding a page leaves its end to it: both on behind the keyboard, the page’s end clear of it',
+    /**
+     * @param {Page} page
+     */
+    run: async (page) => {
+      await page.open('navigation', 'light', { isFramed: false });
+      /** The content layer's and its shown page's bottoms and end paddings. */
+      const read = () =>
+        page.evaluate(`(() => {
+          const content = document.querySelector('[data-viewport-part=content]');
+          const shown = [...document.querySelectorAll('.uikit-page-root')].find((element) => element.getBoundingClientRect().width > 0);
+          const end = (element) => [Math.round(innerHeight - element.getBoundingClientRect().bottom), getComputedStyle(element).paddingBottom];
+          return [end(content), end(shown)];
+        })()`);
+      assert.deepEqual(await read(), [
+        [0, '0px'],
+        [0, '0px'],
+      ]);
+
+      // A keyboard (as the provider sets it).
+      await page.evaluate(
+        `document.documentElement.style.setProperty(${JSON.stringify('--uikit-viewport-keyboard-inset')}, '300px')`,
+      );
+      await sleep(400);
+      assert.deepEqual(await read(), [
+        [0, '0px'],
+        [0, '300px'],
+      ]);
     },
   },
 ];

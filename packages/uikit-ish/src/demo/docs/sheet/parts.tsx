@@ -10,6 +10,7 @@ import {
 } from '../../../components/index.js';
 import { Component } from '../../tooling/frame/component.js';
 import { useLog } from '../../tooling/frame/log.js';
+import { usePresentation } from '../../tooling/frame/presentation.js';
 import {
   usePartControls,
   usePropControl,
@@ -96,15 +97,18 @@ const RootPart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Sheet.Root"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -128,8 +132,10 @@ const RootPart: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             background="grouped"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -261,15 +267,18 @@ const TriggerPart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Sheet.Trigger"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -293,8 +302,10 @@ const TriggerPart: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             background="grouped"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -424,15 +435,18 @@ const PopupPart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Sheet.Popup"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -458,6 +472,7 @@ const PopupPart: FunctionComponent = () => {
           <Sheet.Popup
             key={elementKey}
             {...props}
+            compact={props.compact ?? presentation === 'phone'}
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -589,15 +604,18 @@ const HeaderPart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Sheet.Header"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -622,8 +640,10 @@ const HeaderPart: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             background="grouped"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...props}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -756,15 +776,18 @@ const GrabberPart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Sheet.Grabber"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -789,8 +812,10 @@ const GrabberPart: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             background="grouped"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...props} />
@@ -928,15 +953,18 @@ const SnapGroupPart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[controlRoot, control, partControls]}
+      controls={[presentationControl, controlRoot, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[stateRoot, state, partState]}
+      stage={presentation}
+      state={[stateRoot, state, partState, presentationState]}
       title="Sheet.SnapGroup"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -961,8 +989,10 @@ const SnapGroupPart: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             detent="medium"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -1123,15 +1153,18 @@ const ContentPart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Sheet.Content"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -1156,8 +1189,10 @@ const ContentPart: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             background="grouped"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -1289,15 +1324,18 @@ const TitlePart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Sheet.Title"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -1322,8 +1360,10 @@ const TitlePart: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             background="grouped"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -1455,15 +1495,18 @@ const DescriptionPart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Sheet.Description"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -1488,8 +1531,10 @@ const DescriptionPart: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             background="grouped"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -1622,15 +1667,18 @@ const ClosePart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Sheet.Close"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -1655,8 +1703,10 @@ const ClosePart: FunctionComponent = () => {
           </Sheet.Trigger>
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             background="grouped"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -1787,15 +1837,18 @@ const CreateHandlePart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[partControls]}
+      controls={[presentationControl, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[partState]}
+      stage={presentation}
+      state={[partState, presentationState]}
       title="Sheet.createHandle"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -1832,8 +1885,10 @@ const CreateHandlePart: FunctionComponent = () => {
         >
           <Sheet.Popup
             {...partProps['Sheet.Popup']}
-            compact
             background="grouped"
+            compact={
+              partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+            }
           >
             <Sheet.Header {...partProps['Sheet.Header']}>
               <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -1949,15 +2004,18 @@ const UseCreateSheetHandlePart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       isInline
-      controls={[partControls]}
+      controls={[presentationControl, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[partState]}
+      stage={presentation}
+      state={[partState, presentationState]}
       title="useCreateSheetHandle"
     >
       <Viewport.Content {...partProps['Viewport.Content']}>
@@ -2001,8 +2059,10 @@ const UseCreateSheetHandlePart: FunctionComponent = () => {
           {({ payload }) => (
             <Sheet.Popup
               {...partProps['Sheet.Popup']}
-              compact
               background="grouped"
+              compact={
+                partProps['Sheet.Popup']?.compact ?? presentation === 'phone'
+              }
             >
               <Sheet.Header {...partProps['Sheet.Header']}>
                 <Sheet.Grabber {...partProps['Sheet.Grabber']} />
@@ -2254,9 +2314,9 @@ export const SheetParts: FunctionComponent = () => (
       <li>
         The sheet. <code>detent</code> sets large or medium. When it isn’t{' '}
         <code>compact</code>, it’s a form sheet, or, with <code>regular</code>{' '}
-        set to <code>card</code>, a card at the leading edge. It sits in its
-        portal, with the page dimmed behind it (Base UI’s <code>Portal</code>{' '}
-        and <code>Backdrop</code>).
+        set to <code>card</code>, a card, placed and sized by <code>side</code>{' '}
+        and <code>size</code>. It sits in its portal, with the page dimmed
+        behind it (Base UI’s <code>Portal</code> and <code>Backdrop</code>).
       </li>
       <li>
         <code>container</code>: here, the phone’s screen. That’s a containing

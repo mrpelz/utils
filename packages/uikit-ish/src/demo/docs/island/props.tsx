@@ -6,6 +6,7 @@ import {
   glassSurfacePropOptions,
   MappedProp,
 } from '../../tooling/frame/prop-control.js';
+import { propOptionsFloatingPanel } from '../floating-panel.js';
 
 /** A stop chosen by the user, logged (its name). */
 const logSnapPointChange = (addLog: AddLog) =>
@@ -25,6 +26,10 @@ export const getPropOptionsRoot = (addLog: AddLog) => ({
   defaultSnapPoint: [undefined, 'header', 'peek', 'details', 'all'] as const,
   snapPoint: [undefined, 'header', 'peek', 'details', 'all'] as const,
   onSnapPointChange: logSnapPointChange(addLog),
+  // (Left out: by its device, see `usePresentation`; not compact, a
+  // regular one's look, placed and sized by the next.)
+  compact: [undefined, true, false] as const,
+  ...propOptionsFloatingPanel,
 });
 
 /** The overview's root: where it starts, its changes logged. */
@@ -43,6 +48,13 @@ export const getPropOptionsSliverRoot = (addLog: AddLog) => ({
 export const propOptionsPart = {
   className: commonPropOptions.className,
   style: commonPropOptions.style,
+};
+
+/** `Island.Header`: its own element, its edge effect. */
+export const propOptionsHeader = {
+  ...propOptionsPart,
+  edgeEffect: [undefined, 'soft', 'veiled', 'hard', 'none'] as const,
+  edgeTint: [undefined, 'rgb(255 59 48 / 30%)'] as const,
 };
 
 /** Its scrolling content's (a part's, see `propOptionsPart`): its glass too. */

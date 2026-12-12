@@ -5,15 +5,18 @@ import { usePropControl } from './prop-control.js';
 import { useProvidedState } from './state.js';
 
 // A demo's device (its `[content]` group's `presentation`): a tablet by
-// default, or a phone, e.g. a grid's items constrained to its few columns.
-
-/** Its options: a tablet first, the default. */
-const presentationOptions = {
-  presentation: ['tablet', 'phone'] as const,
-};
+// default, or a phone, e.g. a grid's items constrained to its few columns;
+// a phone by default where that's the first look (e.g. a sheet's: compact,
+// a tablet's its regular look).
 
 /** A demo's device (see above). */
-export type Presentation = (typeof presentationOptions.presentation)[number];
+export type Presentation = 'phone' | 'tablet';
+
+/** Its options, by its default (first). */
+const presentationOptions = {
+  phone: { presentation: ['phone', 'tablet'] },
+  tablet: { presentation: ['tablet', 'phone'] },
+} as const;
 
 /**
  * A demo's presentation control: its section (shown first among the
@@ -24,16 +27,17 @@ export type Presentation = (typeof presentationOptions.presentation)[number];
 export const usePresentation = (
   id: string,
   isOpen = false,
+  initial: Presentation = 'tablet',
 ): readonly [ReactNode, Presentation, unknown] => {
   const provided = useProvidedState(id);
   const external = useMemo(
     () => provided.find((state) => isObject(state) && 'presentation' in state),
     [provided],
   );
-  const [control, props, state] = usePropControl(presentationOptions, {
+  const [control, props, state] = usePropControl(presentationOptions[initial], {
     external,
     isOpen,
     title: '[content]',
   });
-  return [control, props.presentation ?? 'tablet', state] as const;
+  return [control, props.presentation ?? initial, state] as const;
 };

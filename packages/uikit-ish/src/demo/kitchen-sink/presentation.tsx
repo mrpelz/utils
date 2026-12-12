@@ -6,6 +6,7 @@ import {
   ActionSheet,
   Alert,
   Button,
+  type FloatingPanelProps,
   Island,
   List,
   Popover,
@@ -317,12 +318,15 @@ const placeBar = (close?: ReactNode) => (
 /**
  * A place's sheet, snapping by its groups (its header alone the lowest,
  * swiped down to; without `hasHeaderStop`, none); opened at its peek, or a
- * trigger's stop. With `hasSearch`, a search field below its bar.
+ * trigger's stop. With `hasSearch`, a search field below its bar. On a
+ * tablet, a card, placed and sized by `floating` (by default at the
+ * leading edge, 375px wide).
  */
 const PlaceSheet: FunctionComponent<{
+  floating?: FloatingPanelProps;
   hasHeaderStop?: boolean;
   hasSearch?: boolean;
-}> = ({ hasHeaderStop = true, hasSearch = false }) => (
+}> = ({ floating, hasHeaderStop = true, hasSearch = false }) => (
   <Sheet.Root defaultSnapPoint="peek">
     <Stack
       wrap
@@ -348,6 +352,7 @@ const PlaceSheet: FunctionComponent<{
       ))}
     </Stack>
     <Sheet.Popup
+      {...floating}
       detent="medium"
       regular="card"
     >
@@ -484,6 +489,20 @@ const SheetContent: FunctionComponent = () => (
     >
       <PlaceSheet hasSearch />
     </Showcase>
+    <Showcase
+      isStacked
+      footer="On a tablet, the card sits at the trailing edge, 420px wide. Being modal, it covers the whole page, the sidebar too."
+      title="A Card at the Trailing Edge"
+    >
+      <PlaceSheet floating={{ side: 'inline-end', size: 420 }} />
+    </Showcase>
+    <Showcase
+      isStacked
+      footer="On a tablet, the card spans the window, up to 560px, centered."
+      title="A Card Filling the Window (Up to 560px)"
+    >
+      <PlaceSheet floating={{ maxSize: 560, side: 'center', size: 'fill' }} />
+    </Showcase>
   </List.Root>
 );
 
@@ -493,6 +512,8 @@ const SheetContent: FunctionComponent = () => (
  * (`isShownFromCode`: buttons in its peek).
  */
 const PlaceIsland: FunctionComponent<{
+  /** On a tablet, its place and width (by default the leading edge, 375px). */
+  floating?: FloatingPanelProps;
   hasGroups: boolean;
   /** A stop of its header alone (unless a sliver's instead). */
   hasHeaderStop?: boolean;
@@ -502,6 +523,7 @@ const PlaceIsland: FunctionComponent<{
   isShownFromCode?: boolean;
   isSliver?: boolean;
 }> = ({
+  floating,
   hasGroups,
   hasHeaderStop = true,
   hasSearch = false,
@@ -514,6 +536,7 @@ const PlaceIsland: FunctionComponent<{
   return (
     <Viewport.BlockEnd edgeEffect="none">
       <Island.Root
+        {...floating}
         snapPoint={stop}
         onSnapPointChange={(next: string) => setStop(next)}
       >
@@ -555,9 +578,11 @@ const islandPage = (
   isSliver = false,
   hasHeaderStop = true,
   hasSearch = false,
+  floating?: FloatingPanelProps,
 ): Pick<SinkPages[string], 'Anchors' | 'Content' | 'isFullBleed'> => ({
   Anchors: () => (
     <PlaceIsland
+      floating={floating}
       hasGroups={hasGroups}
       hasHeaderStop={hasHeaderStop}
       hasSearch={hasSearch}
@@ -592,6 +617,19 @@ const IslandContent: FunctionComponent = () => (
       <DrillRow
         pageKey="island/search"
         title="With a Search Field (Pushed Up by the Keyboard)"
+      />
+    </Rows>
+    <Rows
+      footer="On a tablet. Its room is the content column, so it stays beside the sidebar, not under it."
+      title="Placed and Sized"
+    >
+      <DrillRow
+        pageKey="island/trailing"
+        title="At the Trailing Edge, 420px Wide"
+      />
+      <DrillRow
+        pageKey="island/fill"
+        title="Filling the Column, Centered (Up to 560px)"
       />
     </Rows>
   </List.Root>
@@ -1059,6 +1097,14 @@ export const presentationPages: SinkPages = {
     ...islandPage('peek', true, false, false),
     title: 'Without a Header Stop',
   },
+  'island/fill': {
+    ...islandPage(undefined, false, false, true, false, {
+      maxSize: 560,
+      side: 'center',
+      size: 'fill',
+    }),
+    title: 'Filling the Column',
+  },
   'island/plain': { ...islandPage(undefined, false), title: 'Without Stops' },
   'island/search': {
     ...islandPage('peek', true, false, true, true),
@@ -1069,6 +1115,13 @@ export const presentationPages: SinkPages = {
     title: 'Down to a Sliver',
   },
   'island/stops': { ...islandPage('peek', true), title: 'Over a Map' },
+  'island/trailing': {
+    ...islandPage('peek', true, false, true, false, {
+      side: 'inline-end',
+      size: 420,
+    }),
+    title: 'At the Trailing Edge',
+  },
   popover: { Content: PopoverContent, title: 'Popover' },
   sheet: { Content: SheetContent, title: 'Sheet' },
   tooltip: { Content: TooltipContent, title: 'Tooltip' },

@@ -135,7 +135,7 @@
          draw nothing, but Chrome on macOS, its layer kept (masked, its
          opacity by the scroll), left a stale band of the glass under it as
          what's behind the sidebar changed, until it scrolled.) */
-      & .uikit-viewport-edge-effect[data-edge-effect='soft']::before {
+      & .uikit-viewport-edge-effect:is([data-edge-effect='soft'], [data-edge-effect='veiled'])::before {
         display: none;
       }
 

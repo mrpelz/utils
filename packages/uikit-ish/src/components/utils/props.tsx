@@ -16,6 +16,44 @@ export type PortalContainer =
 export type LogicalSide =
   'block-end' | 'block-start' | 'inline-end' | 'inline-start';
 
+/**
+ * Where a floating panel sits across its room, on a regular width (a
+ * regular `Island`, a `Sheet` card): at its leading or trailing edge, or
+ * centered.
+ */
+export type FloatingSide = 'center' | 'inline-end' | 'inline-start';
+
+/**
+ * A floating panel's width, on a regular width: px, or `fill` (its room's,
+ * less its margins; up to `maxSize`, see `FloatingPanelProps`).
+ */
+export type FloatingSize = number | 'fill';
+
+/**
+ * A floating panel's place and width on a regular width (a tablet's), as a
+ * regular `Island`'s or a `Sheet` card's; not on a compact one (a phone's:
+ * as wide as the screen, less its margins). Always within its room, 10px
+ * from its sides.
+ */
+export type FloatingPanelProps = {
+  /**
+   * With `size` `fill`: the widest it grows (px), placed by `side` in a
+   * room wider than that. Not with a width in px.
+   */
+  maxSize?: number;
+  /**
+   * Where it sits across its room: at the leading edge, the trailing one,
+   * or centered.
+   * @default 'inline-start'
+   */
+  side?: FloatingSide;
+  /**
+   * Its width (px), or `fill`: its room's (up to `maxSize`).
+   * @default 375
+   */
+  size?: FloatingSize;
+};
+
 export type SecondaryClickProps = {
   /**
    * A secondary click: a right click (or Control-click: the `contextmenu`

@@ -55,7 +55,7 @@ const shellCode = `<Viewport.Provider>
 </Viewport.Provider>`;
 
 const messageCode = `<Viewport.Provider>
-  {/* Resized above the keyboard: its end stays in view. */}
+  {/* Its end kept clear of the keyboard: the last message stays in view. */}
   <Viewport.Content>
     <Viewport.Padding edge="block-start" />
     <List.Root>…</List.Root>
@@ -1507,8 +1507,9 @@ export const ViewportComposition: FunctionComponent = () => (
         ).
       </li>
       <li>
-        The content layer shrinks above the keyboard (its default), so the last
-        message stays in view.
+        The content layer keeps its end clear of the keyboard (its default), so
+        the last message stays in view. The conversation still shows behind the
+        keyboard where that’s see-through.
       </li>
       <li>
         The field sits in a{' '}

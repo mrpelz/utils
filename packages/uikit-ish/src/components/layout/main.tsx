@@ -1,5 +1,6 @@
 import './style.css';
 
+import { useRender } from '@base-ui/react/use-render';
 import {
   createContext,
   forwardRef,
@@ -17,6 +18,7 @@ import { cn, useForwardedRef, useHeldTouch, withStyle } from '../utils/main.js';
 import { ViewportScopeContext } from '../viewport/main.js';
 import type {
   LayoutColumnProps,
+  LayoutInsetProps,
   LayoutRootProps,
   LayoutSwipeAreaProps,
 } from './props.js';
@@ -24,6 +26,7 @@ import type {
 export type {
   LayoutColumnOpenChangeDetails,
   LayoutColumnProps,
+  LayoutInsetProps,
   LayoutRootProps,
   LayoutSwipeAreaProps,
 } from './props.js';
@@ -800,6 +803,24 @@ const SwipeArea = forwardRef<HTMLDivElement, LayoutSwipeAreaProps>(
 );
 
 /**
+ * Padding its start by a floating column's width next to it (see
+ * `LayoutInsetProps`, style.css).
+ */
+const Inset = forwardRef<HTMLElement, LayoutInsetProps>(
+  ({ className, render, ...props }, ref) =>
+    useRender({
+      defaultTagName: 'div',
+      props: {
+        'data-layout-part': 'inset',
+        className: cn('uikit-layout-inset', className),
+        ...props,
+      },
+      ref,
+      render,
+    }),
+);
+
+/**
  * A layout: its columns side by side (floating ones over the others),
  * what's behind it showing where they have no background.
  */
@@ -818,5 +839,6 @@ const Root = forwardRef<HTMLDivElement, LayoutRootProps>(
 export const Layout = {
   Root,
   Column,
+  Inset,
   SwipeArea,
 };

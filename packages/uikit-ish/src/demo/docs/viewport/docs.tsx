@@ -101,18 +101,22 @@ const anchorKeyboardRow: PropRow = [
 
 const edgeEffectRow: PropRow = [
   'edgeEffect',
-  union('soft', 'hard', 'none'),
+  union('soft', 'veiled', 'hard', 'none'),
   code(union('soft')),
   <>
     At the block start or end: what shows where content scrolls under it.{' '}
     <code>soft</code> is a blur that fades out away from the edge.{' '}
-    <code>hard</code> is a solid backing with a dividing line. The backing isn’t
-    tinted: it takes the scroller’s own background color, following it as it
-    changes, so it matches the page. When the scroller has none, it takes its
-    surface’s (<code>--uikit-viewport-edge-surface</code>: a sheet’s, or medium
-    glass’s, such as a popover’s or an island’s), else the system background. A
-    surface that doesn’t clip its content gives its corners in{' '}
-    <code>--uikit-viewport-edge-radius</code>, so the backing follows them (a{' '}
+    <code>veiled</code> is the same blur with the scroller’s own background
+    fading in over it, toward the edge: it lightens what’s beneath in a light
+    color scheme and darkens it in a dark one. Inside a sheet or over glass,
+    it’s the same as <code>soft</code>, which already fades into their
+    background there. <code>hard</code> is a solid backing with a dividing line.
+    The backing isn’t tinted: it takes the scroller’s own background color,
+    following it as it changes, so it matches the page. When the scroller has
+    none, it takes its surface’s (<code>--uikit-viewport-edge-surface</code>: a
+    sheet’s, or medium glass’s, such as a popover’s or an island’s), else the
+    system background. A surface that doesn’t clip its content gives its corners
+    in <code>--uikit-viewport-edge-radius</code>, so the backing follows them (a{' '}
     <a href={publicUrl('popover')}>Popover</a> does).
     <br />
     The effect is drawn by the scroller beneath (a{' '}
@@ -165,6 +169,20 @@ const edgeTintRow: PropRow = [
 ];
 
 export const viewportProviderRows: readonly PropRow[] = [
+  [
+    'minSafeArea',
+    'number | { top?, right?, bottom?, left? }',
+    'none',
+    <>
+      The least size (px) of the window’s safe area insets: a number for every
+      side, or single sides. Each side becomes the larger of the system’s inset
+      and this, so a real inset, such as a status bar or the home indicator, is
+      never added to. For example, <code>{'{ top: 8 }'}</code> keeps bars off a
+      browser window’s top edge, and changes nothing in an app with a status bar
+      above it. It applies to a provider of the window only (no{' '}
+      <code>screen</code>): a screen’s insets are its own.
+    </>,
+  ],
   [
     'scroller',
     'RefObject<HTMLElement | null>',
@@ -237,8 +255,8 @@ export const viewportProviderRows: readonly PropRow[] = [
         component="layout"
         part="Layout.Column"
       />
-      ). It’s measured again when that block resizes. For example, inside an
-      app’s content layer that shrinks above the keyboard, nothing is covered.
+      ). It’s measured again when that block resizes or moves, for example a
+      column dragged wider.
       <br />
       The screen gets an app’s background beneath its layers, as the window
       does. In a <a href={publicUrl('navigation')}>Navigation</a> stack, for
@@ -268,9 +286,10 @@ export const viewportContentRows: readonly PropRow[] = [
     union('resize', 'overlay'),
     code(union('resize')),
     <>
-      With the on-screen keyboard: resized to the space above it, so its end can
-      scroll into view, or overlaid by it, still filling the layout viewport
-      from its top.
+      With the on-screen keyboard: <code>resize</code> keeps its end clear of
+      the keyboard, so its end can scroll into view, while its content still
+      shows behind a form bar or a glass keyboard. <code>overlay</code> lets the
+      keyboard cover it, still filling the layout viewport from its top.
     </>,
   ],
   contentSafeAreaRow,

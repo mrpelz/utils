@@ -22,7 +22,9 @@ import {
   useCreateViewportAnchorHandle,
   useViewportScroll,
   Viewport,
+  type ViewportEdgeEffect,
 } from '../../components/index.js';
+import { photo } from '../docs/avatar/props.js';
 import { planets } from '../docs/viewport/content.js';
 import {
   sfArrowDown,
@@ -143,6 +145,22 @@ const NameRows: FunctionComponent<{ rows?: readonly string[] }> = ({
   </List.Root>
 );
 
+/**
+ * An edge page's content: a grid of photos, colorful and light and dark,
+ * so an edge effect over it shows (a blur alone, a veil over it, a
+ * backing).
+ */
+const EdgePhotos: FunctionComponent = () => (
+  <div className="kitchen-sink-edge-photos">
+    {Array.from({ length: 180 }, (_, index) => (
+      <span
+        key={index}
+        style={{ backgroundImage: `url("${photo((index * 47) % 360)}")` }}
+      />
+    ))}
+  </div>
+);
+
 /** A bare page (see `isBare`) of a screen. */
 const screenPage = (title: string, Content: FunctionComponent): SinkPage => ({
   Content,
@@ -153,7 +171,7 @@ const screenPage = (title: string, Content: FunctionComponent): SinkPage => ({
 /** Its bars' edge effects (and tints), at the top and the bottom. */
 const edgeScreen = (
   title: string,
-  edgeEffect: 'hard' | 'none' | 'soft',
+  edgeEffect: ViewportEdgeEffect,
   edgeTint?: string,
 ): SinkPage =>
   screenPage(title, () => (
@@ -162,7 +180,7 @@ const edgeScreen = (
         <>
           <Viewport.Content ref={contentRef}>
             <Viewport.Padding edge="block-start" />
-            <NameRows />
+            <EdgePhotos />
             <Viewport.Padding edge="block-end" />
           </Viewport.Content>
           <Viewport.BlockStart
@@ -845,11 +863,19 @@ const screens = [
   ['Edges', [['viewport/tint', 'A Tinted Edge (Recording)', RecordingScreen]]],
 ] as const;
 
+/** A tint the content still shows through (soft and veiled's demos'). */
+const translucentTint =
+  'color-mix(in srgb, var(--color-ui-system-blue) 30%, transparent)';
+
 const edges = [
   ['viewport/soft', 'Soft', 'soft', undefined],
+  ['viewport/veiled', 'Veiled', 'veiled', undefined],
   ['viewport/hard', 'Hard', 'hard', undefined],
   ['viewport/none', 'None', 'none', undefined],
-  ['viewport/tinted', 'Soft, Tinted', 'soft', 'var(--color-ui-system-blue)'],
+  // (Soft and veiled tinted alike, translucent: an opaque tint would hide
+  // what tells them apart, the blur alone or the page's background over it.)
+  ['viewport/tinted', 'Soft, Tinted', 'soft', translucentTint],
+  ['viewport/veiled-tinted', 'Veiled, Tinted', 'veiled', translucentTint],
   [
     'viewport/hard-tinted',
     'Hard, Tinted',

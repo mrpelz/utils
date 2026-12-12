@@ -10,6 +10,7 @@ import {
 } from '../../../components/index.js';
 import { Component } from '../../tooling/frame/component.js';
 import { useLog } from '../../tooling/frame/log.js';
+import { usePresentation } from '../../tooling/frame/presentation.js';
 import {
   usePartControls,
   usePropControl,
@@ -31,7 +32,7 @@ import {
 import {
   getPropOptionsRoot,
   propOptionsGrabber,
-  propOptionsPart,
+  propOptionsHeader,
   propOptionsScrollContent,
   propOptionsSnapGroup,
 } from './props.js';
@@ -83,16 +84,19 @@ const RootPart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       hasWallpaper
       isInline
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Island.Root"
     >
       <Viewport.Content {...partProps['Viewport.Content']} />
@@ -103,6 +107,7 @@ const RootPart: FunctionComponent = () => {
         <Island.Root
           key={`${elementKey}`}
           {...props}
+          compact={props.compact ?? presentation === 'phone'}
         >
           <Island.Header {...partProps['Island.Header']}>
             <Island.Grabber {...partProps['Island.Grabber']} />
@@ -245,7 +250,7 @@ const HeaderPart: FunctionComponent = () => {
     useMemo(() => getPropOptionsRoot(addLog), [addLog]),
     { external: externalRoot, title: 'Island.Root' },
   );
-  const [control, props, state] = usePropControl(propOptionsPart, {
+  const [control, props, state] = usePropControl(propOptionsHeader, {
     external,
     isOpen: true,
     emphasize: 'outline',
@@ -285,16 +290,19 @@ const HeaderPart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       hasWallpaper
       isInline
-      controls={[controlRoot, control, partControls]}
+      controls={[presentationControl, controlRoot, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[stateRoot, state, partState]}
+      stage={presentation}
+      state={[stateRoot, state, partState, presentationState]}
       title="Island.Header"
     >
       <Viewport.Content {...partProps['Viewport.Content']} />
@@ -305,6 +313,7 @@ const HeaderPart: FunctionComponent = () => {
         <Island.Root
           key={`${rootKey}`}
           {...rootProps}
+          compact={rootProps.compact ?? presentation === 'phone'}
         >
           <Island.Header {...props}>
             <Island.Grabber {...partProps['Island.Grabber']} />
@@ -487,16 +496,19 @@ const GrabberPart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       hasWallpaper
       isInline
-      controls={[controlRoot, control, partControls]}
+      controls={[presentationControl, controlRoot, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[stateRoot, state, partState]}
+      stage={presentation}
+      state={[stateRoot, state, partState, presentationState]}
       title="Island.Grabber"
     >
       <Viewport.Content {...partProps['Viewport.Content']} />
@@ -507,6 +519,7 @@ const GrabberPart: FunctionComponent = () => {
         <Island.Root
           key={`${rootKey}`}
           {...rootProps}
+          compact={rootProps.compact ?? presentation === 'phone'}
         >
           <Island.Header {...partProps['Island.Header']}>
             <Island.Grabber {...props} />
@@ -689,16 +702,19 @@ const ContentPart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       hasWallpaper
       isInline
-      controls={[controlRoot, control, partControls]}
+      controls={[presentationControl, controlRoot, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[stateRoot, state, partState]}
+      stage={presentation}
+      state={[stateRoot, state, partState, presentationState]}
       title="Island.Content"
     >
       <Viewport.Content {...partProps['Viewport.Content']} />
@@ -709,6 +725,7 @@ const ContentPart: FunctionComponent = () => {
         <Island.Root
           key={`${rootKey}`}
           {...rootProps}
+          compact={rootProps.compact ?? presentation === 'phone'}
         >
           <Island.Header {...partProps['Island.Header']}>
             <Island.Grabber {...partProps['Island.Grabber']} />
@@ -892,16 +909,19 @@ const SnapGroupPart: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       hasWallpaper
       isInline
-      controls={[controlRoot, control, partControls]}
+      controls={[presentationControl, controlRoot, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[stateRoot, state, partState]}
+      stage={presentation}
+      state={[stateRoot, state, partState, presentationState]}
       title="Island.SnapGroup"
     >
       <Viewport.Content {...partProps['Viewport.Content']} />
@@ -912,6 +932,7 @@ const SnapGroupPart: FunctionComponent = () => {
         <Island.Root
           key={`${rootKey}`}
           {...rootProps}
+          compact={rootProps.compact ?? presentation === 'phone'}
         >
           <Island.Header {...partProps['Island.Header']}>
             <Island.Grabber {...partProps['Island.Grabber']} />

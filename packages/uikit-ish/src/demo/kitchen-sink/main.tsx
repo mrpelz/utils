@@ -393,12 +393,6 @@ const AppInner: FunctionComponent = () => {
   const openOrScrollToTop = (id: string) =>
     stack.length === 1 && stack.at(0) === id ? scrollToTop() : open(id);
 
-  // In a browser (not an app of its own), its columns' top inset (see
-  // style.css).
-  const browserInset = isStandalone()
-    ? undefined
-    : 'kitchen-sink-browser-inset';
-
   // (Compact: the index the stack's root.)
   const keys = isCompact ? ['index', ...shown] : shown;
 
@@ -454,7 +448,6 @@ const AppInner: FunctionComponent = () => {
             closeOnDrag
             floating
             aria-label="Components"
-            className={browserInset}
             defaultSize={300}
             open={isSidebarOpen}
             onOpenChange={setIsSidebarOpen}
@@ -473,12 +466,7 @@ const AppInner: FunctionComponent = () => {
               <Layout.SwipeArea />
             )}
           </Layout.Column>
-          <Layout.Column
-            clearFloating
-            className={browserInset}
-          >
-            {stackView}
-          </Layout.Column>
+          <Layout.Column clearFloating>{stackView}</Layout.Column>
         </Layout.Root>
       )}
     </Viewport.Content>
@@ -516,7 +504,9 @@ const App: FunctionComponent = () => {
   return (
     <SinkSettingsContext.Provider value={settingsState}>
       <Settings.Provider {...settings}>
-        <Viewport.Provider>
+        {/* (Its bars not flush with a browser window's top edge; in an app,
+          the status bar's inset already more.) */}
+        <Viewport.Provider minSafeArea={{ top: 8 }}>
           <AppInner />
         </Viewport.Provider>
       </Settings.Provider>

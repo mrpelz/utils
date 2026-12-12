@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 
-import { sleep } from '../lib.js';
+import { sleep, withTouch } from '../lib.js';
 
 /** @typedef {import('../lib.js').Page} Page */
 
@@ -20,6 +20,20 @@ const widths = (page) =>
 
 /** @type {import('../lib.js').Test[]} */
 export const tests = [
+  {
+    name: 'layout: an inset beside a floating column, padded by its width, its content clear of it',
+    run: async (page) => {
+      await page.open('layout-parts-inset', 'light', { isFramed: true });
+      await sleep(1000);
+      const { padding, sidebar, text } = await page.evaluate(`(() => {
+        const inset = document.querySelector('.uikit-layout-inset');
+        const sidebar = document.querySelector('.uikit-layout-column[data-floating]').getBoundingClientRect();
+        return { padding: parseFloat(getComputedStyle(inset).paddingInlineStart), sidebar: Math.round(sidebar.width), text: Math.round(inset.querySelector('h3').getBoundingClientRect().left - sidebar.right) };
+      })()`);
+      assert.equal(padding, sidebar, 'its padding the sidebar’s width');
+      assert.ok(text >= 0, 'its text beside the sidebar');
+    },
+  },
   {
     name: 'layout: sized columns and a flexible one fill it; dividers resize them (pointer, keys), within their limits',
     run: async (page) => {
@@ -411,6 +425,55 @@ export const tests = [
       await sleep(200);
       const [ringed] = await state();
       assert.equal(ringed, true, 'keyboard');
+    },
+  },
+  {
+    name: 'layout: a column closed by dragging its divider and swiped back in from its edge, again and again, by touch',
+    run: async (page) => {
+      await page.open('layout-composition-closing', 'light', {
+        isFramed: false,
+      });
+      // (Its first column: closed, and its swipe area there while it is.)
+      const column = () =>
+        page.evaluate(`(() => {
+          const column = document.querySelector('[data-layout-part=column]');
+          return [column.hasAttribute('data-closed'), Boolean(document.querySelector('[data-layout-part=swipe-area]'))];
+        })()`);
+      /**
+       * Drags an element's center by touch, along the inline axis.
+       *
+       * @param {string} selector
+       * @param {number} distance
+       */
+      const drag = async (selector, distance) => {
+        const { height, width, x, y } = await page.rect(selector);
+        const [startX, startY] = [x + width / 2, y + height / 2];
+        await withTouch(page, async (touch) => {
+          await touch('touchStart', startX, startY);
+          for (let step = 1; step <= 8; step += 1) {
+            await touch('touchMove', startX + (distance * step) / 8, startY);
+            await sleep(30);
+          }
+          await touch('touchEnd');
+        });
+        await sleep(800);
+      };
+
+      assert.deepEqual(await column(), [false, false], 'open');
+      for (const time of [1, 2, 3]) {
+        await drag('[data-layout-part=divider]', -300);
+        assert.deepEqual(
+          await column(),
+          [true, true],
+          `closed, ${String(time)}. time`,
+        );
+        await drag('[data-layout-part=swipe-area]', 300);
+        assert.deepEqual(
+          await column(),
+          [false, false],
+          `swiped in, ${String(time)}. time`,
+        );
+      }
     },
   },
 ];

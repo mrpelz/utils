@@ -10,6 +10,7 @@ import {
 } from '../../../components/index.js';
 import { Component } from '../../tooling/frame/component.js';
 import { useLog } from '../../tooling/frame/log.js';
+import { usePresentation } from '../../tooling/frame/presentation.js';
 import {
   usePartControls,
   usePropControl,
@@ -67,15 +68,18 @@ export const IslandDemo: FunctionComponent = () => {
     { provided: useProvidedState(id) },
   );
 
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
   return (
     <Component
       hasWallpaper
-      controls={[control, partControls]}
+      controls={[presentationControl, control, partControls]}
       id={id}
       log={log}
       screen="centered"
-      stage="phone"
-      state={[state, partState]}
+      stage={presentation}
+      state={[state, partState, presentationState]}
       title="Island"
     >
       <Viewport.Content {...partProps['Viewport.Content']} />
@@ -86,6 +90,7 @@ export const IslandDemo: FunctionComponent = () => {
         <Island.Root
           key={`${key}`}
           {...props}
+          compact={props.compact ?? presentation === 'phone'}
         >
           <Island.Header {...partProps['Island.Header']}>
             <Island.Grabber {...partProps['Island.Grabber']} />

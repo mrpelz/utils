@@ -72,6 +72,12 @@ export const propOptionsProvider = {
   // window.)
   screen: [undefined, null] as const,
   scrollsToTop: [undefined, true, false] as const,
+  // (A window's provider's only: with `screen` null.)
+  minSafeArea: [
+    undefined,
+    8,
+    new MappedProp({ top: 8 }, '[{ top: 8 }]'),
+  ] as const,
 };
 
 /** The scroll hooks' options (`useViewportScroll`, `useScrollDirection`). */
@@ -117,7 +123,7 @@ const handleOptions = [
 ] as const;
 
 /** An anchor's edge effect, and a tint (red: recording; blue: a state). */
-const edgeEffects = [undefined, 'soft', 'hard', 'none'] as const;
+const edgeEffects = [undefined, 'soft', 'veiled', 'hard', 'none'] as const;
 const edgeTints = [
   undefined,
   'rgb(255 59 48 / 35%)',
