@@ -34,6 +34,7 @@ const Root = forwardRef<HTMLDivElement, PageRootProps>(
       className,
       background = 'grouped',
       fill = false,
+      followsBounce = false,
       glass = 'auto',
       ...props
     },
@@ -54,6 +55,7 @@ const Root = forwardRef<HTMLDivElement, PageRootProps>(
         data-always-bounce={alwaysBounce && !fill ? '' : undefined}
         data-background={background}
         data-fill={fill ? '' : undefined}
+        data-follows-bounce={followsBounce && !fill ? '' : undefined}
         data-glass={glassMode}
         data-page-part="root"
         // (Its text fields kept in view above the keyboard, see Viewport.)

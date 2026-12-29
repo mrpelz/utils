@@ -1534,8 +1534,9 @@ export const CardComposition: FunctionComponent = () => (
         ’s <code>open</code>), in the same change as its size.
       </li>
       <li>
-        <strong>Keep text short.</strong> A title shows two lines at most. Long
-        words break with a hyphen, but a short title reads better at every size.
+        <strong>Keep text short.</strong> A title shows two lines at most, and
+        one on the smallest cards. Long words break with a hyphen, but a short
+        title reads better at every size.
       </li>
       <li>
         <strong>Changes from anywhere.</strong> Changing an item’s size or{' '}
@@ -1635,8 +1636,9 @@ export const CardComposition: FunctionComponent = () => (
     <ul>
       <li>
         A press anywhere on the card opens its details: its corner button fills
-        the card (<code>fill</code>), and the card’s other controls would still
-        take their own presses.
+        the card (<code>fill</code>), the card shows the press as a pressable
+        card does, and the card’s other controls would still take their own
+        presses.
       </li>
       <li>
         The popover belongs to the card, not to the small button in its corner.

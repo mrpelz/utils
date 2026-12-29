@@ -66,5 +66,12 @@ export type IslandGrabberProps = ComponentProps<'div'> & {
 
 export type IslandContentProps = ComponentProps<'div'> & GlassModeProps;
 
+/**
+ * What floats above its island (e.g. a map's buttons): as wide as it, above
+ * its top as it moves (its stops, a swipe), clear of the room above it its
+ * touches take; touched on its own content only (between, what's beneath).
+ */
+export type IslandAccessoryProps = ComponentProps<'div'>;
+
 /** `Island.SnapGroup` (the same part as `Sheet.SnapGroup`). */
 export type IslandSnapGroupProps = SnapGroupProps;

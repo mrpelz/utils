@@ -168,6 +168,16 @@ export const islandContentRows: readonly PropRow[] = [
   ...elementRows('div', 'HTMLDivElement'),
 ];
 
+export const islandAccessoryRows: readonly PropRow[] = [
+  [
+    'children',
+    'ReactNode',
+    undefined,
+    'What floats above the island, for example a map’s buttons.',
+  ],
+  ...elementRows('div', 'HTMLDivElement'),
+];
+
 export const islandSnapGroupRows: readonly PropRow[] = [
   [
     'value',

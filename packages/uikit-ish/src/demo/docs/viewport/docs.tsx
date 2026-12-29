@@ -509,7 +509,8 @@ export const useAnchorSizeRows: readonly PropRow[] = [
     <>
       The edge whose tallest anchor it reads (in its scope). At an inline edge,
       a regular island placed at that side counts too, with the room it takes
-      from that edge (see{' '}
+      from that edge. That edge is where the content beside it begins, so a
+      floating sidebar it keeps clear of isn’t counted (see{' '}
       <a href={publicUrl('island/composition#placed-and-sized')}>
         Placed and sized
       </a>

@@ -45,7 +45,7 @@ const FillCopies = ({
   ticks,
   valueText,
 }: {
-  label: string;
+  label: ReactNode;
   layerRef: ((layer: HTMLElement | null) => void) | undefined;
   orientation: CardOrientation;
   scheme: 'dark' | 'light';
@@ -96,6 +96,7 @@ export const CardSlider = forwardRef<HTMLDivElement, CardSliderProps>(
       defaultValue,
       getAriaValueText,
       label,
+      labelId,
       max = 100,
       min = 0,
       onPress,
@@ -153,7 +154,8 @@ export const CardSlider = forwardRef<HTMLDivElement, CardSliderProps>(
             </Slider.Indicator>
             {ticks === undefined ? null : <Slider.Ticks count={ticks} />}
             <Slider.Thumb
-              aria-label={label}
+              // (Text: its name; a node: by its label, see Base UI's.)
+              aria-label={typeof label === 'string' ? label : undefined}
               getAriaValueText={
                 getAriaValueText
                   ? (formattedValue, thumbValue) =>
@@ -163,7 +165,10 @@ export const CardSlider = forwardRef<HTMLDivElement, CardSliderProps>(
             />
           </Slider.Track>
         </Slider.Control>
-        <Slider.Label>{label}</Slider.Label>
+        <Slider.Label>
+          {/* (Its id, given: on its text, Base UI's label keeping its own.) */}
+          {labelId === undefined ? label : <span id={labelId}>{label}</span>}
+        </Slider.Label>
         <Slider.Value>{valueText}</Slider.Value>
       </Slider.Root>
     );

@@ -17,6 +17,13 @@
        Viewport.) */
     overscroll-behavior: auto contain;
 
+    /* Moved along while pulled past an end it doesn't bounce at by itself
+       (`followsBounce`: its `--uikit-viewport-bounce`, set only then, as
+       the content layer's, see Viewport). */
+    &[data-follows-bounce] {
+      translate: 0 var(--uikit-viewport-bounce);
+    }
+
     /* Its ends: clear of the insets; the gap to its content is its
        `Viewport.Padding`s' (a list's ends are its container's, see List).
        Its end clear of the keyboard too, where its content layer leaves

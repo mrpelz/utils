@@ -24,9 +24,9 @@ export type ControlCardProps = Omit<CardRootProps, 'children'> & {
   icon: SymbolIcon;
   /**
    * What it is (e.g. a device's name): its title, and its controls'
-   * accessible name.
+   * accessible name (a node, e.g. in a font of the app's: by its text).
    */
-  label: string;
+  label: ReactNode;
 };
 
 /** Words for a state, on and off (e.g. `['Open', 'Closed']`). */
@@ -83,6 +83,12 @@ export type ControlCardSwitchProps = ControlCardProps & {
 
 export type ControlCardValueProps = ControlCardProps &
   CardFormat & {
+    /**
+     * Out of date (e.g. its device unreachable): still shown, but dimmer
+     * (its `Card.Value`'s `outdated`).
+     * @default false
+     */
+    outdated?: boolean;
     /**
      * Its trend: an arrow after its value (a `Card.Trend`), pointing up as
      * steeply as it rises (-90 to 90 degrees, 0 steady). None, no arrow.

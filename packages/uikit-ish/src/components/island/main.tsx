@@ -9,11 +9,14 @@ import {
   RefObject,
   useContext,
   useEffect,
+  useId,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import {
   colorSchemeStyle,
@@ -51,6 +54,7 @@ import {
   ViewportScopeContext,
 } from '../viewport/main.js';
 import type {
+  IslandAccessoryProps,
   IslandContentProps,
   IslandGrabberProps,
   IslandHeaderProps,
@@ -60,6 +64,7 @@ import type {
 } from './props.js';
 
 export type {
+  IslandAccessoryProps,
   IslandContentProps,
   IslandGrabberProps,
   IslandHeaderProps,
@@ -114,6 +119,22 @@ const SnapReportContext = createContext<SnapReport | undefined>(undefined);
 
 /** A sliver's stop (a group in its header, see `SnapGroup`), or none. */
 type SliverReport = (value: string | undefined) => void;
+
+/** Its accessory's place (see `Accessory`): its panel's anchor, its parent. */
+type AccessoryPlace = {
+  anchor: string;
+  host: HTMLElement | null;
+  isSliver: boolean;
+  setRoom: (room: number) => void;
+};
+
+const AccessoryContext = createContext(undefined as AccessoryPlace | undefined);
+
+/**
+ * Between an accessory and its island's top (px): the room above it its
+ * touches take, and 8px (see style.css's `.uikit-island-accessory`).
+ */
+const accessoryGap = 32;
 
 const SliverContext = createContext<SliverReport | undefined>(undefined);
 
@@ -650,7 +671,14 @@ const Root = forwardRef<HTMLDivElement, IslandRootProps>(
     const sizeClass = useRoomSizeClass(ref);
     const isRegular = !(compact ?? sizeClass === 'compact');
     useInlineRoom(ref, isRegular ? sideOf({ maxSize, side, size }) : undefined);
-    const maxHeight = useMaxHeight(ref);
+    // (Less the room its accessory takes above it, if it has one: both
+    // together no taller than it may be alone.)
+    const [accessoryRoom, setAccessoryRoom] = useState(0);
+    const wholeHeight = useMaxHeight(ref);
+    const maxHeight =
+      wholeHeight === undefined
+        ? undefined
+        : Math.max(0, wholeHeight - accessoryRoom);
     // Its header's scope (see Viewport.Padding): its own.
     const [scope] = useState(() => ({}));
 
@@ -729,6 +757,19 @@ const Root = forwardRef<HTMLDivElement, IslandRootProps>(
     useStrandedPanBlock(scroller, isStranded);
     useHitArea(ref, scroller, isSnapping ? positions[index] : undefined);
 
+    // What floats above it (see `Accessory`): in its parent (outside its
+    // box, clipped), placed at its panel's top (its anchor, named for it).
+    const id = useId();
+    const anchor = `--uikit-island-${id.replaceAll(/[^\w-]/gu, '')}`;
+    const [host, setHost] = useState<HTMLElement | null>(null);
+    useLayoutEffect(() => {
+      setHost(ref.current?.parentElement ?? null);
+    }, [ref]);
+    const accessory = useMemo(
+      () => ({ anchor, host, isSliver, setRoom: setAccessoryRoom }),
+      [anchor, host, isSliver],
+    );
+
     // (Its box: its stop's, at most as tall as it may be.)
     const shown = isSnapping
       ? Math.min(stops[index]?.[1] ?? 0, maxHeight)
@@ -741,89 +782,143 @@ const Root = forwardRef<HTMLDivElement, IslandRootProps>(
           <SnapReportContext.Provider value={report}>
             <SnapGroupHostContext.Provider value={IslandSnapGroup}>
               <SliverContext.Provider value={setSliver}>
-                <div
-                  ref={ref}
-                  data-regular={flag(isRegular)}
-                  data-side={floating['data-side']}
-                  data-sliver={flag(isSliver)}
-                  data-snap={flag(isSnapping)}
-                  style={withStyle(
-                    {
-                      ...floating.style,
-                      '--uikit-island-max-height':
-                        maxHeight === undefined
-                          ? undefined
-                          : `${String(maxHeight)}px`,
-                      '--uikit-island-lowest': `${String(lowest)}px`,
-                      '--uikit-island-shown':
-                        shown === undefined ? undefined : `${String(shown)}px`,
-                    },
-                    style,
-                  )}
-                  {...props}
-                  className={cn('uikit-island', className)}
-                  data-island-part="root"
-                >
+                <AccessoryContext.Provider value={accessory}>
                   <div
-                    ref={scroller}
-                    className="uikit-island-scroller"
-                    data-island-part="scroller"
-                    data-stranded={flag(isStranded)}
+                    ref={ref}
+                    data-regular={flag(isRegular)}
+                    data-side={floating['data-side']}
+                    data-sliver={flag(isSliver)}
+                    data-snap={flag(isSnapping)}
+                    style={withStyle(
+                      {
+                        ...floating.style,
+                        '--uikit-island-max-height':
+                          maxHeight === undefined
+                            ? undefined
+                            : `${String(maxHeight)}px`,
+                        '--uikit-island-lowest': `${String(lowest)}px`,
+                        '--uikit-island-shown':
+                          shown === undefined
+                            ? undefined
+                            : `${String(shown)}px`,
+                      },
+                      style,
+                    )}
+                    {...props}
+                    className={cn('uikit-island', className)}
+                    data-island-part="root"
                   >
-                    {/* The room it's scrolled up out of (snapping; short of its
+                    <div
+                      ref={scroller}
+                      className="uikit-island-scroller"
+                      data-island-part="scroller"
+                      data-stranded={flag(isStranded)}
+                    >
+                      {/* The room it's scrolled up out of (snapping; short of its
                     lowest stop), its stops in its flow (see Sheet's), within
                     its scroll's range (the last at its end). */}
-                    <div
-                      aria-hidden="true"
-                      className="uikit-island-spacer"
-                      data-island-part="spacer"
-                    >
-                      {isSnapping
-                        ? positions.map((stop, stopIndex) => (
-                            <span
-                              // (By place: one re-measured moves, still the
-                              // one snapped to.)
-
-                              key={stopIndex}
-                              className="uikit-island-stop"
-                              data-island-part="stop"
-                              // (Not snapped to: its content scrolled, see
-                              // snap.ts.)
-                              data-ignored={
-                                ignored[stopIndex] === true ? '' : undefined
-                              }
-                              style={{
-                                marginTop: `min(${String(stop)}px, 100cqh)`,
-                              }}
-                            />
-                          ))
-                        : null}
-                    </div>
-                    {/* Its capsule: its glass's colors (by class), its glass a
-                    layer of its own (a sliver's fading in, see above). */}
-                    <div
-                      ref={panel}
-                      className="uikit-island-panel uikit-glass-medium uikit-glass-panel"
-                      data-color-scheme={scheme}
-                      data-island-part="panel"
-                      style={colorSchemeStyle(scheme)}
-                    >
                       <div
                         aria-hidden="true"
-                        className="uikit-island-glass"
-                        data-island-part="glass"
-                      />
-                      <ColorSchemeScope colorScheme={scheme}>
-                        {children}
-                      </ColorSchemeScope>
+                        className="uikit-island-spacer"
+                        data-island-part="spacer"
+                      >
+                        {isSnapping
+                          ? positions.map((stop, stopIndex) => (
+                              <span
+                                // (By place: one re-measured moves, still the
+                                // one snapped to.)
+
+                                key={stopIndex}
+                                className="uikit-island-stop"
+                                data-island-part="stop"
+                                // (Not snapped to: its content scrolled, see
+                                // snap.ts.)
+                                data-ignored={
+                                  ignored[stopIndex] === true ? '' : undefined
+                                }
+                                style={{
+                                  marginTop: `min(${String(stop)}px, 100cqh)`,
+                                }}
+                              />
+                            ))
+                          : null}
+                      </div>
+                      {/* Its capsule: its glass's colors (by class), its glass a
+                    layer of its own (a sliver's fading in, see above). */}
+                      <div
+                        ref={panel}
+                        className="uikit-island-panel uikit-glass-medium uikit-glass-panel"
+                        data-color-scheme={scheme}
+                        data-island-part="panel"
+                        style={withStyle(
+                          { 'anchor-name': anchor },
+                          colorSchemeStyle(scheme),
+                        )}
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="uikit-island-glass"
+                          data-island-part="glass"
+                        />
+                        <ColorSchemeScope colorScheme={scheme}>
+                          {children}
+                        </ColorSchemeScope>
+                      </div>
                     </div>
                   </div>
-                </div>
+                </AccessoryContext.Provider>
               </SliverContext.Provider>
             </SnapGroupHostContext.Provider>
           </SnapReportContext.Provider>
         </ViewportInsetContext.Provider>
       </ViewportScopeContext.Provider>
+    );
+  },
+);
+
+/**
+ * What floats above it (e.g. a map's buttons, see `IslandAccessoryProps`):
+ * in its island's parent (its box clips what's above it), at its panel's
+ * top (CSS anchor positioning: following it as it scrolls, its stops, a
+ * swipe, without a script). Prerendered: none (no parent yet).
+ */
+const Accessory = forwardRef<HTMLDivElement, IslandAccessoryProps>(
+  ({ className, style, ...props }, forwardedRef) => {
+    const context = useContext(AccessoryContext);
+    const host = context?.host;
+    const setRoom = context?.setRoom;
+    // (By a callback: its element in a portal, attached after this renders.)
+    const [element, setElement] = useState<HTMLDivElement | null>(null);
+    useImperativeHandle(forwardedRef, () => element as HTMLDivElement, [
+      element,
+    ]);
+
+    // Its height and its gap: taken off its island's (see `Root`).
+    useLayoutEffect(() => {
+      if (!element || !setRoom) return undefined;
+      const observer = new ResizeObserver(() => {
+        const { height } = element.getBoundingClientRect();
+        setRoom(height > 0 ? Math.ceil(height) + accessoryGap : 0);
+      });
+      observer.observe(element);
+      return () => {
+        observer.disconnect();
+        setRoom(0);
+      };
+    }, [element, setRoom]);
+
+    if (!host) return null;
+
+    return createPortal(
+      <div
+        ref={setElement}
+        data-sliver={flag(context.isSliver)}
+        style={withStyle({ 'position-anchor': context.anchor }, style)}
+        {...props}
+        className={cn('uikit-island-accessory', className)}
+        data-island-part="accessory"
+      />,
+      host,
     );
   },
 );
@@ -928,4 +1023,5 @@ export const Island = {
   Grabber,
   Content,
   SnapGroup,
+  Accessory,
 };

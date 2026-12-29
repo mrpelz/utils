@@ -32,6 +32,7 @@ import {
   sfBackwardFill,
   sfEllipsis,
   sfForwardFill,
+  sfLocationFill,
   sfPauseFill,
   sfPlayFill,
   sfSquareAndArrowUp,
@@ -55,6 +56,12 @@ const overAMapCode = `<Viewport.Content safeArea="none">
       <Island.Grabber />
       <Toolbar.Root placement="block-start">…</Toolbar.Root>
     </Island.Header>
+    {/* Above it as it moves: the map's own button. */}
+    <Island.Accessory>
+      <Button.Root aria-label="Show My Location" shape="circle" variant="glass">
+        <Button.Icon><Symbol icon={…} /></Button.Icon>
+      </Button.Root>
+    </Island.Accessory>
     <Island.Content>
       <Viewport.Padding edge="block-start" />
       <Island.SnapGroup value="header" />
@@ -356,6 +363,8 @@ const OverAMap: FunctionComponent = () => {
           {
             Symbol: ['icon'],
             'Button.Icon': [],
+            'Button.Root': ['aria-label', 'onClick', 'shape', 'variant'],
+            'Island.Accessory': [],
             'Island.Content': [],
             'Island.Grabber': [],
             'Island.Header': [],
@@ -453,6 +462,22 @@ const OverAMap: FunctionComponent = () => {
               </Toolbar.Trailing>
             </Toolbar.Root>
           </Island.Header>
+          <Island.Accessory {...partProps['Island.Accessory']}>
+            <Button.Root
+              {...partProps['Button.Root']}
+              aria-label="Show My Location"
+              shape="circle"
+              variant="glass"
+              onClick={() => addLog('Show My Location clicked')}
+            >
+              <Button.Icon {...partProps['Button.Icon']}>
+                <Symbol
+                  {...partProps.Symbol}
+                  icon={sfLocationFill}
+                />
+              </Button.Icon>
+            </Button.Root>
+          </Island.Accessory>
           <Island.Content {...partProps['Island.Content']}>
             <Viewport.Padding
               {...partProps['Viewport.Padding']}
@@ -1141,6 +1166,12 @@ export const IslandComposition: FunctionComponent = () => (
         opposite). The map’s credits stay above the island and clear of the safe
         areas (using the content layer’s{' '}
         <code>--uikit-viewport-anchor-block-end</code>).
+      </li>
+      <li>
+        The location button is in an <PartLink part="Island.Accessory" />, so it
+        rides on top of the island at every stop and while it’s swiped. The
+        island’s highest stop leaves room for it, so the button stays on screen
+        there too.
       </li>
       <li>
         The map is MapLibre with OpenStreetMap’s tiles (credited), loaded when

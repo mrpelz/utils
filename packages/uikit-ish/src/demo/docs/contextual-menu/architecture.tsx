@@ -78,6 +78,16 @@ export const ContextualMenuArchitecture: FunctionComponent = () => (
         It registers with the root, so the trigger can cut itself out of it.
       </li>
       <li>
+        <PartLink part="ContextualMenu.Trigger" /> is as wide as what’s in it.
+        Right in a grid’s tile, for example around a card in a{' '}
+        <PartLink
+          component="grid"
+          part="Grid.Item"
+        />
+        , it fills the tile and takes its rounded corners, so the menu belongs
+        to all of the card.
+      </li>
+      <li>
         While the menu is open, the root prevents the browser’s own context menu
         everywhere. That’s because a held touch that opened the menu fires one
         as it lifts, at the place where the trigger was before it moved away.

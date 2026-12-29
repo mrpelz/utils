@@ -1888,9 +1888,9 @@ const Backgrounds: FunctionComponent = () => {
               <Header.Root key={place.name}>
                 <Viewport.Background {...partProps['Viewport.Background']}>
                   <img
-                    key={shift}
+                    key={shift % 2}
                     alt=""
-                    src={photo(place.hue + shift * 60)}
+                    src={photo(place.hue + (shift % 2) * 60)}
                   />
                 </Viewport.Background>
                 <Viewport.BlockStart {...partProps['Viewport.BlockStart']}>
@@ -2335,7 +2335,8 @@ export const NavigationComposition: FunctionComponent = () => (
           component="page"
           part="Page.Root"
         />{' '}
-        is see-through on it by itself. Pages without one keep their own
+        is see-through on it by itself, and so is flat glass on it. A list’s
+        groups keep their own background. Pages without one keep their own
         background.
       </li>
       <li>

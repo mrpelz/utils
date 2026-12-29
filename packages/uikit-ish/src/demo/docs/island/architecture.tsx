@@ -310,7 +310,16 @@ export const IslandArchitecture: FunctionComponent = () => (
       <li>
         <PartLink part="Island.Grabber" /> shows that the island can be swiped
         up. A mouse drags the island by the header and the grabber. A press on
-        them goes to the next stop.
+        them goes to the next stop, and so does a finger tap that doesn’t move.
+        Taps on the header’s buttons stay theirs.
+      </li>
+      <li>
+        <PartLink part="Island.Accessory" /> floats above the island, outside
+        its capsule. It’s placed against the island’s box by CSS anchor
+        positioning, so it follows every move without any script, including a
+        swipe. It measures itself, and the island’s highest stop shrinks by its
+        height and gap, so together they never reach past where the island alone
+        could go.
       </li>
       <li>
         <PartLink part="Island.Content" /> is a registered scroller. It’s the

@@ -157,6 +157,7 @@ export const propOptionsTrend = {
 export const getPropOptionsSlider = (addLog: AddLog) => ({
   ...elementOptions,
   label: ['Heat to', 'Dimmer'] as const,
+  labelId: [undefined, 'slider-label'] as const,
   min: [16, undefined, 10] as const,
   max: [26, undefined, 30] as const,
   step: [0.5, undefined, 1, 2.5] as const,

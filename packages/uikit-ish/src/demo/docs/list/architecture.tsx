@@ -95,6 +95,12 @@ export const ListArchitecture: FunctionComponent = () => (
         clips swiped rows sideways only.
       </li>
       <li>
+        A group’s background is <code>--uikit-list-group-background</code>. You
+        can set it through a <code>className</code>, on the list or on anything
+        around it, for example to let a picture behind a page show through its
+        groups.
+      </li>
+      <li>
         In a plain list, the section titles are sticky and opaque. Its sections
         snap to the top of a scroll container that snaps.
       </li>

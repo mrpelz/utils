@@ -447,6 +447,13 @@ export const GridEditingArchitecture: FunctionComponent = () => (
         The handle’s options say whether breaks and spacers may be added or
         changed, so a drop lands where it’s aimed.
       </li>
+      <li>
+        Spacers and breaks show the gaps they make while editing. Their color is{' '}
+        <code>--uikit-grid-gap-color</code>, which you can set on the root
+        through its <code>className</code>, for example a translucent color of
+        the page when the grid is on a picture. Spacers are only outlined by
+        default, and breaks use a faint tint of the text color.
+      </li>
     </ul>
 
     <Heading

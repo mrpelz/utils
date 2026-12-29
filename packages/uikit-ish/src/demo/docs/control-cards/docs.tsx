@@ -9,9 +9,9 @@ import { publicUrl } from '../../tooling/public-url.js';
 const cardRows: readonly PropRow[] = [
   [
     'label',
-    'string',
+    'ReactNode',
     undefined,
-    'What it is, for example a device’s name: its title, and its controls’ accessible name.',
+    'What it is, for example a device’s name: its title, and its controls’ accessible name. It can be a node, for example a name in a monospaced font, and its controls are then named by its text.',
   ],
   [
     'icon',
@@ -160,6 +160,20 @@ export const controlCardsValueRows: readonly PropRow[] = [
         part="Card.Trend"
       />
       ), pointing up as steeply as it rises: -90 to 90 degrees, 0 steady.
+    </>,
+  ],
+  [
+    'outdated',
+    'boolean',
+    code('false'),
+    <>
+      Whether the value is out of date, for example while its device can’t be
+      reached. It’s still shown, but dimmer, as{' '}
+      <PartLink
+        component="card"
+        part="Card.Value"
+      />
+      ’s <code>outdated</code>.
     </>,
   ],
   ...cardRows,

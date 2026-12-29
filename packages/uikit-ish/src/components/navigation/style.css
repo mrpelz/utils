@@ -56,8 +56,12 @@
       contain: layout;
       isolation: isolate;
 
+      /* (Flat glass on it drawn over what's behind it too, not the page's
+         color; a list's group keeping its own.) */
       & .uikit-page-root {
         background-color: transparent;
+
+        --uikit-glass-backdrop: transparent;
       }
     }
 

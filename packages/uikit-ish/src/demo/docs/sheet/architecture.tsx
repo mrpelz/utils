@@ -464,6 +464,12 @@ export const SheetSnappingArchitecture: FunctionComponent = () => (
         the next stop up, and from the top stop, to the lowest.
       </li>
       <li>
+        A finger tap on the handle does the same. A finger that moves scrolls
+        the sheet natively instead, and that ends without a tap, so only a tap
+        that stays put goes to the next stop. Taps on the handle’s buttons stay
+        theirs.
+      </li>
+      <li>
         When the sheet is resized, for example as the keyboard shows, its scroll
         range changes. It goes back to its stop at once, with snapping off until
         it’s at rest. Meanwhile it’s marked as resized, so this doesn’t change

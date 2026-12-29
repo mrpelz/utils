@@ -170,6 +170,7 @@ import {
 } from './header/props.js';
 import {
   getPropOptionsRoot as getPropOptionsRootIsland,
+  propOptionsAccessory as propOptionsAccessoryIsland,
   propOptionsGrabber as propOptionsGrabberIsland,
   propOptionsHeader as propOptionsHeaderIsland,
   propOptionsScrollContent as propOptionsScrollContentIsland,
@@ -518,6 +519,7 @@ export const partOptions: Record<string, PartOptions> = {
   'Grid.Spawn': getPropOptionsSpawnGrid('spawn'),
   'Header.Accessory': propOptionsAccessoryHeader,
   'Header.LargeTitle': propOptionsLargeTitleHeader,
+  'Island.Accessory': propOptionsAccessoryIsland,
   'Island.Content': propOptionsScrollContentIsland,
   'Island.Grabber': propOptionsGrabberIsland,
   'Island.Header': propOptionsHeaderIsland,

@@ -193,11 +193,18 @@
     }
 
     /* A long detail (`wrap`): its slot taking the room the row has left,
-       as much as its content; the detail wrapping at its end. */
+       as much as its content; the detail wrapping at its end. Its label
+       as wide as it needs (a long one wrapping, at half the row). */
     & > [data-list-part='trailing']:has(> [data-list-part='detail'][data-wrap]) {
       min-width: 0;
       flex: 1 1 0;
       justify-content: end;
+    }
+
+    &:has(> [data-list-part='trailing'] > [data-list-part='detail'][data-wrap])
+      > [data-list-part='content'] {
+      max-width: 50%;
+      flex: 0 1 auto;
     }
 
     & [data-text-field-part='label'] {

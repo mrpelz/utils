@@ -20,10 +20,18 @@ import { reducedMotionOf } from '../utils/main.js';
 // Without a key (or several children), shown as given.
 
 /**
- * A layer: its key, its child as it was given with that key (the newest
- * shown as given now, see `useCrossfade`), and whether it's shown.
+ * A layer: its own id (a key back again before its fade is over: a new
+ * layer, not a sibling with the same key), its child's key, its child as
+ * it was given (the newest shown as given now, see `useCrossfade`), and
+ * whether it's shown.
  */
-type Layer = { element: ReactElement; isShown: boolean; key: Key };
+type Layer = { element: ReactElement; id: number; isShown: boolean; key: Key };
+
+let lastLayerId = 0;
+const newLayerId = () => {
+  lastLayerId += 1;
+  return lastLayerId;
+};
 
 /** Its single keyed child, or none. */
 const keyedOf = (children: ReactNode): ReactElement | undefined => {
@@ -66,7 +74,16 @@ export const useCrossfade = (
 ): ReactNode => {
   const keyed = keyedOf(children);
   const [layers, setLayers] = useState<readonly Layer[]>(() =>
-    keyed ? [{ element: keyed, isShown: true, key: keyed.key ?? '' }] : [],
+    keyed
+      ? [
+          {
+            element: keyed,
+            id: newLayerId(),
+            isShown: true,
+            key: keyed.key ?? '',
+          },
+        ]
+      : [],
   );
 
   // A new key: its layer added over the others (see-through). (Only then:
@@ -75,7 +92,12 @@ export const useCrossfade = (
   if (keyed && top?.key !== keyed.key) {
     setLayers([
       ...layers,
-      { element: keyed, isShown: false, key: keyed.key ?? '' },
+      {
+        element: keyed,
+        id: newLayerId(),
+        isShown: false,
+        key: keyed.key ?? '',
+      },
     ]);
   }
 
@@ -83,27 +105,28 @@ export const useCrossfade = (
   // sampled again.
   // (Until it's settled: shown, alone.)
   const entering = layers.at(-1);
-  const enteringKey =
+  const enteringId =
     entering && (layers.length > 1 || !entering.isShown)
-      ? entering.key
+      ? entering.id
       : undefined;
   useLayoutEffect(() => {
     const { current: element } = holder;
     // (The newest: the last.)
     const layer = element?.lastElementChild;
-    if (enteringKey === undefined || !element || !layer) return undefined;
+    if (enteringId === undefined || !element || !layer) return undefined;
 
     let isDone = false;
     const settle = (event?: Event) => {
       if (isDone || (event && event.target !== layer)) return;
       isDone = true;
       setLayers((current) => {
-        const index = current.findIndex(({ key }) => key === enteringKey);
+        // (All under it gone, also those faded in under it.)
+        const index = current.findIndex(({ id }) => id === enteringId);
         if (index === -1) return current;
         return current
           .slice(index)
           .map((each) =>
-            each.key === enteringKey ? { ...each, isShown: true } : each,
+            each.id === enteringId ? { ...each, isShown: true } : each,
           );
       });
       resampleBackdrops();
@@ -121,7 +144,7 @@ export const useCrossfade = (
       }
       setLayers((current) =>
         current.map((each) =>
-          each.key === enteringKey ? { ...each, isShown: true } : each,
+          each.id === enteringId ? { ...each, isShown: true } : each,
         ),
       );
     };
@@ -143,17 +166,17 @@ export const useCrossfade = (
       loading?.removeEventListener(type, show);
       loading?.removeEventListener('error', show);
     };
-  }, [enteringKey, holder]);
+  }, [enteringId, holder]);
 
   if (!keyed) return children;
 
-  return layers.map(({ element, isShown, key }) => (
+  return layers.map(({ element, id, isShown }, index) => (
     <div
-      key={key}
+      key={id}
       className="uikit-viewport-background-layer"
       data-shown={isShown ? '' : undefined}
     >
-      {key === keyed.key ? keyed : element}
+      {index === layers.length - 1 ? keyed : element}
     </div>
   ));
 };

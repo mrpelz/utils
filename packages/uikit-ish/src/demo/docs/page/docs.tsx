@@ -4,6 +4,7 @@ import {
   PropRow,
   union,
 } from '../../tooling/guide/props-table.js';
+import { PartLink } from '../../tooling/guide/sections.js';
 import { publicUrl } from '../../tooling/public-url.js';
 import { glassModeRow } from '../glass-mode.js';
 
@@ -43,6 +44,21 @@ export const pageRootRows: readonly PropRow[] = [
       there are no edge effects. Its content runs under the bars and the safe
       areas, and keeps clear of their insets itself where it needs to. It still
       sits on the page background.
+    </>,
+  ],
+  [
+    'followsBounce',
+    'boolean',
+    code('false'),
+    <>
+      Whether it moves along while it’s pulled past an end where it doesn’t
+      bounce by itself, as the content layer does. That’s while an overscroll
+      area holds it, such as a refresh indicator (see{' '}
+      <PartLink
+        component="viewport"
+        part="Viewport.Overscroll"
+      />
+      ).
     </>,
   ],
   [

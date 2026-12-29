@@ -69,6 +69,9 @@ export const propOptionsGrabber = {
   cursor: [undefined, 'grab', 'ns-resize', 'pointer'] as const,
 };
 
+/** `Island.Accessory`: its element. */
+export const propOptionsAccessory = propOptionsPart;
+
 /** `Island.SnapGroup`: its element, its name. */
 export const propOptionsSnapGroup = {
   ...propOptionsPart,

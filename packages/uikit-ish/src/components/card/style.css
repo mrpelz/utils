@@ -197,13 +197,14 @@
       transition: background-color 200ms;
     }
 
-    /* (Pressable: hovered, a tint of its text's color; pressed, more; by
+    /* (Pressable, or pressed anywhere through a filling corner button
+       (`fill`): hovered, a tint of its text's color; pressed, more; by
        its color, no layer changing. Not while what's hovered or pressed
        takes its presses itself (`data-card-own-press`, e.g. a light's
        channels): its own, not the card's.) */
     @media (hover: hover) {
       :where(
-          .uikit-card-root[data-pressable]:hover:not(
+          .uikit-card-root:is([data-pressable], :has([data-card-fill])):hover:not(
               :has([data-card-own-press]:hover)
             )
         )
@@ -213,7 +214,7 @@
     }
 
     :where(
-        .uikit-card-root[data-pressable]:active:not(
+        .uikit-card-root:is([data-pressable], :has([data-card-fill])):active:not(
             :has([data-card-own-press]:active)
           )
       )
@@ -389,6 +390,15 @@
     line-clamp: 2;
     line-height: var(--font-ui-subheadline-line-height);
     overflow-wrap: anywhere;
+  }
+
+  /* Small (1x1: a column wide, a row tall): its title one line, no room
+     for a second above its value. */
+  @container uikit-card (width < 180px) and (height < 180px) {
+    .uikit-card-title {
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+    }
   }
 
   /* Its value: below its title, in the glass' secondary color, its digits

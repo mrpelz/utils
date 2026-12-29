@@ -221,6 +221,7 @@ export const tests = [
             layers: [...background.children].map((layer) => layer.hasAttribute('data-shown')),
             left: Math.round(left),
             pageBackground: getComputedStyle(frame.querySelector('.uikit-page-root')).backgroundColor,
+            pageGlassBackdrop: getComputedStyle(frame.querySelector('.uikit-page-root')).getPropertyValue('--uikit-glass-backdrop').trim(),
             rootPageBackground: getComputedStyle(document.querySelector('.uikit-navigation-frame:not(:has(.uikit-viewport-background)) .uikit-page-root')).backgroundColor,
             width: Math.round(width),
           };
@@ -244,6 +245,11 @@ export const tests = [
         'rgba(0, 0, 0, 0)',
         'the page beneath its own',
       );
+      assert.equal(
+        shown.pageGlassBackdrop,
+        'transparent',
+        'flat glass on it see-through too',
+      );
       assert.deepEqual(shown.layers, [true], 'one picture');
 
       await press('Another Picture');
@@ -253,6 +259,18 @@ export const tests = [
       await sleep(1000);
       const faded = await state();
       assert.deepEqual(faded.layers, [true], 'then the new one alone');
+
+      // Back to the first one, then again before that fade is over (the
+      // demo's two pictures): one picture once all are over, none piled up.
+      await press('Another Picture');
+      await sleep(60);
+      await press('Another Picture');
+      await sleep(60);
+      const switching = await state();
+      assert.equal(switching.layers.length, 3, 'each over the one before');
+      await sleep(1200);
+      const settled = await state();
+      assert.deepEqual(settled.layers, [true], 'then the last one alone');
     },
   },
   {

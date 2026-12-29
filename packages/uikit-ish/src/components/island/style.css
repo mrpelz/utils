@@ -308,6 +308,32 @@
     }
   }
 
+  /* What floats above it (`Island.Accessory`): in its island's parent, as
+     wide as its panel, its bottom 8px above the panel's top (anchored to
+     it: following it as it's scrolled between stops) and the room above it
+     its touches take (24px; a sliver's, 44px); its content in a row at its
+     end (e.g. a map's buttons, by the screen's edge), touched on it only,
+     what's beneath between it. */
+  .uikit-island-accessory {
+    position: absolute;
+    right: anchor(right);
+    bottom: calc(anchor(top) + 32px);
+    left: anchor(left);
+    display: flex;
+    align-items: end;
+    justify-content: end;
+    gap: 8px;
+    pointer-events: none;
+
+    &[data-sliver] {
+      bottom: calc(anchor(top) + 52px);
+    }
+
+    & > * {
+      pointer-events: auto;
+    }
+  }
+
   /* The grabber, its cursor's area around it (as a sheet's); a sliver's,
      its glass a pill of its own around it (fading out as the capsule's
      fades in). */

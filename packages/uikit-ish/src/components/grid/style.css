@@ -517,9 +517,12 @@
     }
   }
 
-  /* A spacer to be (see edit.ts): as a spacer, editing. */
+  /* A spacer, editing, and one to be (see edit.ts): filled by the grid's
+     gap color (`--uikit-grid-gap-color`, set by the app, e.g. its page's,
+     translucent, on a picture; none by default). */
+  .uikit-grid-root[data-editing] .uikit-grid-spacer,
   .uikit-grid-root .uikit-grid-spacer-placeholder {
-    background-color: transparent;
+    background-color: var(--uikit-grid-gap-color, transparent);
   }
 
   /* A break, editing (one to be, see edit.ts): the rest of its rows,
@@ -531,10 +534,10 @@
      fainter); while it's dragged, just itself. */
   .uikit-grid-root[data-editing] .uikit-grid-break,
   .uikit-grid-root .uikit-grid-break-placeholder {
-    --uikit-grid-break-color: color-mix(
-      in srgb,
-      var(--color-ui-label) 12%,
-      transparent
+    /* (The grid's gap color, if the app sets one, see above.) */
+    --uikit-grid-break-color: var(
+      --uikit-grid-gap-color,
+      color-mix(in srgb, var(--color-ui-label) 12%, transparent)
     );
     --uikit-grid-break-pitch: calc(
       var(--uikit-grid-column, var(--uikit-grid-unit)) + var(--uikit-grid-gap)

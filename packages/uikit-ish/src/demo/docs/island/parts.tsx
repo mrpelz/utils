@@ -18,11 +18,16 @@ import {
 import { useProvidedState } from '../../tooling/frame/state.js';
 import { PropsTable } from '../../tooling/guide/props-table.js';
 import { Heading, PartLink } from '../../tooling/guide/sections.js';
-import { sfEllipsis, sfSquareAndArrowUp } from '../../tooling/icons.js';
+import {
+  sfEllipsis,
+  sfLocationFill,
+  sfSquareAndArrowUp,
+} from '../../tooling/icons.js';
 import { publicUrl } from '../../tooling/public-url.js';
 import { partPropMaps } from '../part-options.js';
 import { names } from '../viewport/content.js';
 import {
+  islandAccessoryRows,
   islandContentRows,
   islandGrabberRows,
   islandHeaderRows,
@@ -31,6 +36,7 @@ import {
 } from './docs.js';
 import {
   getPropOptionsRoot,
+  propOptionsAccessory,
   propOptionsGrabber,
   propOptionsHeader,
   propOptionsScrollContent,
@@ -654,6 +660,229 @@ const GrabberPart: FunctionComponent = () => {
 };
 
 /** `Island.Content`: a place's island, its content outlined (its controls'). */
+const AccessoryPart: FunctionComponent = () => {
+  const id = 'island-parts-accessory';
+  const [log, addLog] = useLog();
+  const [externalRoot, external] = useProvidedState(id);
+  const [controlRoot, rootProps, stateRoot, rootKey] = usePropControl(
+    useMemo(() => getPropOptionsRoot(addLog), [addLog]),
+    { external: externalRoot, title: 'Island.Root' },
+  );
+  const [control, props, state] = usePropControl(propOptionsAccessory, {
+    external,
+    isOpen: true,
+    emphasize: 'outline',
+    title: 'Island.Accessory',
+  });
+
+  const [partControls, partProps, partState] = usePartControls(
+    useMemo(
+      () =>
+        partPropMaps(
+          {
+            Symbol: ['icon'],
+            'Button.Icon': [],
+            'Button.Root': ['aria-label', 'onClick', 'shape', 'variant'],
+            'Island.Content': [],
+            'Island.Grabber': [],
+            'Island.Header': [],
+            'Island.SnapGroup': ['value'],
+            'List.Content': [],
+            'List.Group': [],
+            'List.Item': [],
+            'List.Root': [],
+            'List.Section': [],
+            'List.Subtitle': [],
+            'List.Title': [],
+            'Toolbar.Button': ['aria-label', 'onClick', 'shape'],
+            'Toolbar.Leading': [],
+            'Toolbar.Root': ['placement'],
+            'Toolbar.Title': [],
+            'Toolbar.Trailing': [],
+            'Viewport.BlockEnd': ['edgeEffect'],
+            'Viewport.Content': [],
+            'Viewport.Padding': ['edge'],
+          },
+          addLog,
+        ),
+      [addLog],
+    ),
+    { provided: useProvidedState(id) },
+  );
+
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'phone');
+
+  return (
+    <Component
+      hasWallpaper
+      isInline
+      controls={[presentationControl, controlRoot, control, partControls]}
+      id={id}
+      log={log}
+      screen="centered"
+      stage={presentation}
+      state={[stateRoot, state, partState, presentationState]}
+      title="Island.Accessory"
+    >
+      <Viewport.Content {...partProps['Viewport.Content']} />
+      <Viewport.BlockEnd
+        {...partProps['Viewport.BlockEnd']}
+        edgeEffect="none"
+      >
+        <Island.Root
+          key={`${rootKey}`}
+          {...rootProps}
+          compact={rootProps.compact ?? presentation === 'phone'}
+        >
+          <Island.Header {...partProps['Island.Header']}>
+            <Island.Grabber {...partProps['Island.Grabber']} />
+            <Toolbar.Root
+              {...partProps['Toolbar.Root']}
+              placement="block-start"
+            >
+              <Toolbar.Leading {...partProps['Toolbar.Leading']}>
+                <Toolbar.Button
+                  {...partProps['Toolbar.Button']}
+                  aria-label="Share"
+                  shape="circle"
+                  onClick={() => addLog('Share clicked')}
+                >
+                  <Button.Icon {...partProps['Button.Icon']}>
+                    <Symbol
+                      {...partProps.Symbol}
+                      icon={sfSquareAndArrowUp}
+                    />
+                  </Button.Icon>
+                </Toolbar.Button>
+              </Toolbar.Leading>
+              <Toolbar.Title {...partProps['Toolbar.Title']}>
+                Harbor Café
+              </Toolbar.Title>
+              <Toolbar.Trailing {...partProps['Toolbar.Trailing']}>
+                <Toolbar.Button
+                  {...partProps['Toolbar.Button']}
+                  aria-label="More"
+                  shape="circle"
+                  onClick={() => addLog('More clicked')}
+                >
+                  <Button.Icon {...partProps['Button.Icon']}>
+                    <Symbol
+                      {...partProps.Symbol}
+                      icon={sfEllipsis}
+                    />
+                  </Button.Icon>
+                </Toolbar.Button>
+              </Toolbar.Trailing>
+            </Toolbar.Root>
+          </Island.Header>
+          <Island.Accessory {...props}>
+            <Button.Root
+              {...partProps['Button.Root']}
+              aria-label="Show My Location"
+              shape="circle"
+              variant="glass"
+              onClick={() => addLog('Show My Location clicked')}
+            >
+              <Button.Icon {...partProps['Button.Icon']}>
+                <Symbol
+                  {...partProps.Symbol}
+                  icon={sfLocationFill}
+                />
+              </Button.Icon>
+            </Button.Root>
+          </Island.Accessory>
+          <Island.Content {...partProps['Island.Content']}>
+            <Viewport.Padding
+              {...partProps['Viewport.Padding']}
+              edge="block-start"
+            />
+            {/* Its header alone: an empty group first. */}
+            <Island.SnapGroup
+              {...partProps['Island.SnapGroup']}
+              value="header"
+            />
+            <Island.SnapGroup
+              {...partProps['Island.SnapGroup']}
+              value="peek"
+            >
+              <List.Root {...partProps['List.Root']}>
+                <List.Section {...partProps['List.Section']}>
+                  <List.Group {...partProps['List.Group']}>
+                    <List.Item {...partProps['List.Item']}>
+                      <List.Content {...partProps['List.Content']}>
+                        <List.Title {...partProps['List.Title']}>
+                          Open until 6 PM
+                        </List.Title>
+                        <List.Subtitle {...partProps['List.Subtitle']}>
+                          Café · 300 m
+                        </List.Subtitle>
+                      </List.Content>
+                    </List.Item>
+                  </List.Group>
+                </List.Section>
+              </List.Root>
+            </Island.SnapGroup>
+            <Island.SnapGroup
+              {...partProps['Island.SnapGroup']}
+              value="details"
+            >
+              <List.Root {...partProps['List.Root']}>
+                <List.Section {...partProps['List.Section']}>
+                  <List.Group {...partProps['List.Group']}>
+                    {['Call', 'Website', 'Directions'].map((name) => (
+                      <List.Item
+                        key={name}
+                        {...partProps['List.Item']}
+                      >
+                        <List.Content {...partProps['List.Content']}>
+                          <List.Title {...partProps['List.Title']}>
+                            {name}
+                          </List.Title>
+                        </List.Content>
+                      </List.Item>
+                    ))}
+                  </List.Group>
+                </List.Section>
+              </List.Root>
+            </Island.SnapGroup>
+            <Island.SnapGroup
+              {...partProps['Island.SnapGroup']}
+              value="all"
+            >
+              <List.Root {...partProps['List.Root']}>
+                <List.Section {...partProps['List.Section']}>
+                  <List.Group {...partProps['List.Group']}>
+                    {names.map((name) => (
+                      <List.Item
+                        key={name}
+                        {...partProps['List.Item']}
+                      >
+                        <List.Content {...partProps['List.Content']}>
+                          <List.Title {...partProps['List.Title']}>
+                            {name}
+                          </List.Title>
+                          <List.Subtitle {...partProps['List.Subtitle']}>
+                            Review
+                          </List.Subtitle>
+                        </List.Content>
+                      </List.Item>
+                    ))}
+                  </List.Group>
+                </List.Section>
+              </List.Root>
+            </Island.SnapGroup>
+            <Viewport.Padding
+              {...partProps['Viewport.Padding']}
+              edge="block-end"
+            />
+          </Island.Content>
+        </Island.Root>
+      </Viewport.BlockEnd>
+    </Component>
+  );
+};
+
 const ContentPart: FunctionComponent = () => {
   const id = 'island-parts-content';
   const [log, addLog] = useLog();
@@ -1123,6 +1352,13 @@ export const IslandParts: FunctionComponent = () => (
               <li>
                 <PartLink
                   component="island"
+                  part="Island.Accessory"
+                />{' '}
+                (optional)
+              </li>
+              <li>
+                <PartLink
+                  component="island"
                   part="Island.Content"
                 />
                 <ul>
@@ -1281,6 +1517,36 @@ export const IslandParts: FunctionComponent = () => (
     <SnapGroupPart />
     <h3>Props</h3>
     <PropsTable rows={islandSnapGroupRows} />
+
+    <Heading
+      id="island-accessory"
+      level={2}
+    >
+      <code>Island.Accessory</code>
+    </Heading>
+    <ul>
+      <li>
+        What floats above the island, for example a map’s buttons. It’s as wide
+        as the island, and it follows the island’s top as it moves between its
+        stops and while it’s swiped.
+      </li>
+      <li>
+        It stays clear of the room above the island that its touches take, so a
+        swipe that starts there still moves the island. Between its buttons, a
+        touch goes to what’s beneath it.
+      </li>
+      <li>
+        The island leaves room for it: together, they’re never taller than the
+        island could be on its own.
+      </li>
+      <li>
+        Its content sits in a row at its end. Renders a <code>div</code> next to
+        the island, outside its capsule.
+      </li>
+    </ul>
+    <AccessoryPart />
+    <h3>Props</h3>
+    <PropsTable rows={islandAccessoryRows} />
   </>
 );
 
@@ -1291,4 +1557,5 @@ export const islandPartsDemos = [
   GrabberPart,
   ContentPart,
   SnapGroupPart,
+  AccessoryPart,
 ];

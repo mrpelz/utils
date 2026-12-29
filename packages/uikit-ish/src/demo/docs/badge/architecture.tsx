@@ -69,6 +69,12 @@ export const BadgeArchitecture: FunctionComponent = () => (
         capsule, and none per placement.
       </li>
       <li>
+        On a symbol, where it sits is <code>--uikit-badge-symbol-x</code> (how
+        far before the symbol’s end) and <code>--uikit-badge-symbol-y</code>{' '}
+        (how far above it). You can set them through its <code>className</code>,
+        for example to move it away from a label right next to the symbol.
+      </li>
+      <li>
         The badge takes no pointer events, so a press on it goes to whatever it
         sits on.
       </li>

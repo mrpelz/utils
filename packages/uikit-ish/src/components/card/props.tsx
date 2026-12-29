@@ -179,8 +179,16 @@ export type CardSliderProps = Omit<
    * @default its formatted value
    */
   getAriaValueText?: (formattedValue: string, value: number) => string;
-  /** Its label, and its accessible name (e.g. the card's title). */
-  label: string;
+  /**
+   * Its label, and its accessible name (e.g. the card's title; a node, e.g.
+   * in a font of the app's: by its text).
+   */
+  label: ReactNode;
+  /**
+   * Its label's id (e.g. naming another control by it, its card's switch).
+   * @default one of its own
+   */
+  labelId?: string;
   /**
    * A press on it (released before it moves): this, not a value (e.g. its
    * card's switch toggled); a drag sets its value. None: a press sets it.

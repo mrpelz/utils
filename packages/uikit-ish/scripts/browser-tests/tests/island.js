@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 
-import { sleep } from '../lib.js';
+import { sleep, withTouch } from '../lib.js';
 
 /** @typedef {import('../lib.js').Page} Page */
 
@@ -169,6 +169,128 @@ export const tests = [
           assert.ok(bottom > 0, `${label}: its height at the bottom`);
         }
       }
+
+      // Beside a floating sidebar: its anchor padded to clear it, that
+      // padding not part of the room it takes.
+      await page.open('island-composition-placed-and-sized', 'light', {
+        isFramed: true,
+        state: [
+          {
+            $parts: {
+              'Island.Root': {
+                $rest: true,
+                compact: false,
+                side: 'inline-start',
+                size: 375,
+              },
+            },
+          },
+        ],
+      });
+      await sleep(800);
+      const alone = await cover();
+      await page.evaluate(
+        `document.querySelector(${JSON.stringify('.uikit-island[data-regular]')}).parentElement.style.paddingInlineStart = ${JSON.stringify('300px')}`,
+      );
+      await sleep(800);
+      const padded = await cover();
+      if (!alone || !padded) throw new Error('no regular island');
+      assert.equal(
+        padded.island[0] - alone.island[0],
+        300,
+        'the island beside the padding',
+      );
+      assert.equal(padded.values[0], alone.values[0], 'the same room');
+    },
+  },
+  {
+    name: 'island: its header tapped by a finger (not moved), to its next stop, as pressed by a mouse',
+    run: async (page) => {
+      await page.open('island-composition-over-a-map');
+      await sleep(1000);
+      const header = await page.evaluate(`(() => {
+        const element = document.querySelector('[data-island-part=header]');
+        if (!element) return null;
+        const { left, top, width } = element.getBoundingClientRect();
+        return [left + width / 2, top + 12];
+      })()`);
+      if (!header) throw new Error('no header');
+      const before = await page.log();
+      await withTouch(page, async (touch) => {
+        await touch('touchStart', header[0], header[1]);
+        await sleep(60);
+        await touch('touchEnd');
+      });
+      await sleep(900);
+      const after = await page.log();
+      assert.match(
+        after.slice(before.length),
+        /snap point:/u,
+        'to another stop',
+      );
+    },
+  },
+  {
+    name: 'island: its accessory above it (clear of the room its touches take), following it to another stop; its button pressed',
+    run: async (page) => {
+      await page.open('island-composition-over-a-map');
+      await sleep(1000);
+      const place = () =>
+        page.evaluate(`(() => {
+          const accessory = document.querySelector('[data-island-part=accessory]');
+          const panel = accessory?.parentElement.querySelector(':scope > [data-island-part=root] [data-island-part=panel]');
+          if (!accessory || !panel) return null;
+          const own = accessory.getBoundingClientRect();
+          const { top } = panel.getBoundingClientRect();
+          return { gap: Math.round(top - own.bottom), height: Math.round(own.height), top: Math.round(top) };
+        })()`);
+      const first = await place();
+      if (!first) throw new Error('no accessory');
+      assert.equal(first.gap, 32, 'above its panel, clear of its reach');
+      assert.ok(first.height > 0, 'its button in it');
+
+      const header = await page.evaluate(`(() => {
+        const { left, top, width } = document.querySelector('[data-island-part=header]').getBoundingClientRect();
+        return [left + width / 2, top + 12];
+      })()`);
+      await withTouch(page, async (touch) => {
+        await touch('touchStart', header[0], header[1]);
+        await sleep(60);
+        await touch('touchEnd');
+      });
+      await sleep(1000);
+      const moved = await place();
+      if (!moved) throw new Error('no accessory');
+      assert.notEqual(moved.top, first.top, 'the island at another stop');
+      assert.equal(moved.gap, 32, 'still above it');
+
+      const button = await page.evaluate(`(() => {
+        const { height, left, top, width } = document.querySelector('[data-island-part=accessory] button').getBoundingClientRect();
+        return [left + width / 2, top + height / 2];
+      })()`);
+      await page.click(button);
+      await sleep(300);
+      assert.match(await page.log(), /Show My Location clicked/u);
+
+      // Its room off the island's height (both no taller than it alone):
+      // hidden, its island as tall as it may be again.
+      const heights = await page.evaluate(`(async () => {
+        const accessory = document.querySelector('[data-island-part=accessory]');
+        // (Its island: beside it, in its parent; others on the page hidden.)
+        const root = accessory.parentElement.querySelector(':scope > [data-island-part=root]');
+        const read = () => Number.parseFloat(root.style.getPropertyValue('--uikit-island-max-height'));
+        const frame = () => new Promise((resolve) => setTimeout(resolve, 300));
+        const shared = read();
+        const room = Math.ceil(accessory.getBoundingClientRect().height) + 32;
+        accessory.style.display = 'none';
+        await frame();
+        return { alone: read(), room, shared };
+      })()`);
+      assert.equal(
+        heights.alone - heights.shared,
+        heights.room,
+        'its room taken off',
+      );
     },
   },
 ];

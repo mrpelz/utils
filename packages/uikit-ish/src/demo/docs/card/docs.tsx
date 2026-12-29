@@ -110,10 +110,10 @@ export const cardCornerButtonRows: readonly PropRow[] = [
     code('false'),
     <>
       Whether a press anywhere on the card presses it, for example a button
-      opening the card’s details. The card’s other controls (a{' '}
-      <PartLink part="Card.Switch" />, a <PartLink part="Card.Slider" />, its
-      other corner buttons) still get their own presses. In edit mode it’s only
-      its own corner again.
+      opening the card’s details. The card then shows the press, as a pressable
+      card does. The card’s other controls (a <PartLink part="Card.Switch" />, a{' '}
+      <PartLink part="Card.Slider" />, its other corner buttons) still get their
+      own presses. In edit mode it’s only its own corner again.
     </>,
   ],
   [
@@ -199,7 +199,7 @@ export const cardTitleRows: readonly PropRow[] = [
     'children',
     'ReactNode',
     undefined,
-    'What the card is about, for example a device’s name. Two lines at most.',
+    'What the card is about, for example a device’s name. Two lines at most, one on a card a column wide and a row tall.',
   ],
   [
     'id',
@@ -392,9 +392,15 @@ export const cardTrendRows: readonly PropRow[] = [
 export const cardSliderRows: readonly PropRow[] = [
   [
     'label',
+    'ReactNode',
+    undefined,
+    'Its label at the card’s bottom, and its accessible name, for example the card’s name. It can be a node, for example a name in a monospaced font, and the slider is then named by its text.',
+  ],
+  [
+    'labelId',
     'string',
     undefined,
-    'Its label at the card’s bottom, and its accessible name, for example the card’s name.',
+    'An id for its label’s text, so another control can be named by it, for example the card’s switch.',
   ],
   ...sliderValueRows,
   [

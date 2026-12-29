@@ -6,6 +6,7 @@ import {
   forwardRef,
   type ReactNode,
   useCallback,
+  useId,
   useMemo,
   useState,
 } from 'react';
@@ -72,6 +73,16 @@ export type {
 // other props its `Card.Root`'s. Its `children` added after its parts
 // (e.g. a corner button); a composed card's (a progress, stages, a light,
 // rows, a choice) its own parts too, Card's, as the app shows them.
+
+/**
+ * Its controls' accessible name (see `ControlCardProps`'s `label`): its
+ * label, text; else (a node, e.g. styled) its text, by the id of where it's
+ * shown (its title, a slider's label).
+ */
+const nameOf = (label: ReactNode, shownAt: string) =>
+  typeof label === 'string'
+    ? { 'aria-label': label }
+    : { 'aria-labelledby': shownAt };
 
 /** The words for on and off, unless given. */
 const onOff: ControlCardStates = ['On', 'Off'];
@@ -165,6 +176,7 @@ const SwitchCard = forwardRef<HTMLDivElement, ControlCardSwitchProps>(
       defaultChecked,
       onCheckedChange,
     );
+    const titleId = useId();
     return (
       <Card.Root
         ref={ref}
@@ -180,10 +192,10 @@ const SwitchCard = forwardRef<HTMLDivElement, ControlCardSwitchProps>(
         <Card.Symbol tint={tint}>
           {symbolOf({ emphasizedIcon, icon })}
         </Card.Symbol>
-        <Card.Title>{label}</Card.Title>
+        <Card.Title id={titleId}>{label}</Card.Title>
         <Card.Value>{isOn ? states[0] : states[1]}</Card.Value>
         <Card.Switch
-          aria-label={label}
+          {...nameOf(label, titleId)}
           checked={isOn}
           disabled={disabled}
           tint={tint}
@@ -209,6 +221,7 @@ const Value = forwardRef<HTMLDivElement, ControlCardValueProps>(
       icon,
       label,
       locale,
+      outdated = false,
       trend,
       value,
       ...props
@@ -226,6 +239,7 @@ const Value = forwardRef<HTMLDivElement, ControlCardValueProps>(
       <Card.Value
         format={format}
         locale={locale}
+        outdated={outdated}
         value={typeof value === 'number' ? value : undefined}
       >
         {typeof value === 'number' ? null : value}
@@ -299,6 +313,7 @@ const SliderCard = forwardRef<HTMLDivElement, ControlCardSliderProps>(
     const details = { checked: hasSwitch ? isOn : undefined, states };
     const text = (formattedValue: string, number: number) =>
       getValueText(formattedValue, number, details);
+    const labelId = useId();
     return (
       <Card.Root
         ref={ref}
@@ -317,6 +332,7 @@ const SliderCard = forwardRef<HTMLDivElement, ControlCardSliderProps>(
           format={format}
           getAriaValueText={text}
           label={label}
+          labelId={labelId}
           locale={locale}
           max={max}
           min={min}
@@ -333,7 +349,7 @@ const SliderCard = forwardRef<HTMLDivElement, ControlCardSliderProps>(
         </Card.Slider>
         {hasSwitch ? (
           <Card.Switch
-            aria-label={label}
+            {...nameOf(label, labelId)}
             checked={isOn}
             disabled={disabled}
             tint={tint}
@@ -519,6 +535,7 @@ const Light = forwardRef<HTMLDivElement, ControlCardLightProps>(
     );
     const resolvedLocale = useLocale(locale);
     const isLarge = useIsLarge();
+    const titleId = useId();
     const [light, setLight] = useState<CardLight>({
       brightness: 1,
       color: undefined,
@@ -554,13 +571,13 @@ const Light = forwardRef<HTMLDivElement, ControlCardLightProps>(
           {symbolOf({ emphasizedIcon, icon })}
         </Card.Symbol>
         <Card.Switch
-          aria-label={label}
+          {...nameOf(label, titleId)}
           checked={isOn}
           disabled={disabled}
           tint={color}
           onCheckedChange={switchTo}
         />
-        <Card.Title>{label}</Card.Title>
+        <Card.Title id={titleId}>{label}</Card.Title>
         <Card.Value>
           {getValueText(formattedValue, light.brightness, {
             checked: isOn,

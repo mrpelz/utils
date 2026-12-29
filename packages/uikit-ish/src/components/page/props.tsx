@@ -26,4 +26,11 @@ export type PageRootProps = ComponentProps<'div'> &
      * @default false
      */
     fill?: boolean;
+    /**
+     * Moved along while it's pulled past an end where it doesn't bounce by
+     * itself (its provider's tracked scroller, an overscroll area holding
+     * it, e.g. a refresh indicator), as the content layer is.
+     * @default false
+     */
+    followsBounce?: boolean;
   };

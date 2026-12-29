@@ -478,16 +478,27 @@ export const useInlineRoom = (
       kind: 'anchor',
       size: 0,
     };
-    // From that edge of its parent (its room) to its far side (both moved
-    // alike, e.g. on a page sliding in: their difference).
+    // From that edge of its parent's content (its room, its padding left
+    // out: e.g. what clears a floating sidebar, as a top or bottom anchor's)
+    // to its far side (both moved alike, e.g. on a page sliding in: their
+    // difference).
     const measure = () => {
       const isRtl = getComputedStyle(element).direction === 'rtl';
       const own = element.getBoundingClientRect();
       const room = parent.getBoundingClientRect();
       const isLeft = (edge === 'inline-start') !== isRtl;
+      const parentStyle = getComputedStyle(parent);
+      const padding =
+        Number.parseFloat(
+          isLeft ? parentStyle.paddingLeft : parentStyle.paddingRight,
+        ) || 0;
       const size = Math.max(
         0,
-        Math.round(isLeft ? own.right - room.left : room.right - own.left),
+        Math.round(
+          isLeft
+            ? own.right - room.left - padding
+            : room.right - padding - own.left,
+        ),
       );
       if (size === entry.size) return;
       entry.size = size;

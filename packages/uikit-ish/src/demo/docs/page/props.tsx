@@ -10,6 +10,7 @@ export const propOptionsRoot = {
   background: [undefined, 'grouped', 'plain'] as const,
   alwaysBounce: [undefined, false] as const,
   fill: [undefined, false, true] as const,
+  followsBounce: [undefined, true] as const,
   glass: [undefined, 'auto', 'flat', 'live'] as const,
 };
 
@@ -22,6 +23,7 @@ export const propOptionsGuideRoot = {
   background: [undefined, 'grouped', 'plain'] as const,
   alwaysBounce: [undefined, false] as const,
   fill: [undefined, false, true] as const,
+  followsBounce: [undefined, true] as const,
 };
 
 /** The overview's content: its list's style. */

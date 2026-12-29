@@ -435,7 +435,29 @@ export const useSnap = (
     const inputEvents = ['keydown', 'wheel'] as const;
     const listening = { capture: true, passive: true };
 
+    // Pressed (not moved): the next stop up (from its top, its lowest;
+    // those not snapped to passed over).
+    const toNextStop = (event: Event) => {
+      const { current } = optionsRef;
+      if (!current) return;
+      const stops = positionsOf(element, current);
+      const counted = stops
+        .keys()
+        .filter((index) => !Number.isNaN(stops[index]))
+        .toArray();
+      if (counted.length < 2) return;
+      current.onSelect(
+        counted.find((index) => index > current.active) ?? counted[0] ?? 0,
+        event,
+      );
+    };
+
+    // What the last press was (a mouse's: pressed by `onDragEnd`; else, a
+    // finger's, a pen's: by its tap, `onTap`).
+    let pressType: string | undefined;
+
     const onDragStart = (event: PointerEvent) => {
+      pressType = event.pointerType;
       const { current } = optionsRef;
       if (
         event.pointerType !== 'mouse' ||
@@ -482,21 +504,11 @@ export const useSnap = (
       drag = undefined;
       const { current } = optionsRef;
       if (!current) return;
-      const stops = positionsOf(element, current);
-      // Pressed: the next stop up (from its top, its lowest; those not
-      // snapped to passed over).
       if (!isDragged) {
-        const counted = stops
-          .keys()
-          .filter((index) => !Number.isNaN(stops[index]))
-          .toArray();
-        if (event.type !== 'pointerup' || counted.length < 2) return;
-        current.onSelect(
-          counted.find((index) => index > current.active) ?? counted[0] ?? 0,
-          event,
-        );
+        if (event.type === 'pointerup') toNextStop(event);
         return;
       }
+      const stops = positionsOf(element, current);
       // Let go: flung, the next stop its way; else the nearest.
       const [first] = moves;
       const speed =
@@ -553,7 +565,26 @@ export const useSnap = (
     if (hasScrollEnd) element.addEventListener('scrollend', settle);
     element.addEventListener('touchend', onPull, { passive: true });
     element.addEventListener('wheel', onWheel, { passive: true });
+    // Tapped by a finger or a pen (a click: a touch not moved, not
+    // scrolling it; moved, it's scrolled, natively): as a mouse's press.
+    const onTap = (event: MouseEvent) => {
+      const { current } = optionsRef;
+      if (
+        pressType === undefined ||
+        pressType === 'mouse' ||
+        !current?.handle ||
+        !(event.target instanceof Element) ||
+        !event.target.closest(current.handle) ||
+        event.target.closest(interactive) ||
+        current.isStranded === true
+      ) {
+        return;
+      }
+      toNextStop(event);
+    };
+
     element.addEventListener('pointerdown', onDragStart);
+    element.addEventListener('click', onTap);
     element.addEventListener('pointermove', onDragMove);
     element.addEventListener('pointerup', onDragEnd);
     element.addEventListener('pointercancel', onDragEnd);
@@ -575,6 +606,7 @@ export const useSnap = (
       element.removeEventListener('wheel', onWheel);
       release();
       element.removeEventListener('pointerdown', onDragStart);
+      element.removeEventListener('click', onTap);
       element.removeEventListener('pointermove', onDragMove);
       element.removeEventListener('pointerup', onDragEnd);
       element.removeEventListener('pointercancel', onDragEnd);

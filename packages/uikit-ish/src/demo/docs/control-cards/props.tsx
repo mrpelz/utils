@@ -128,6 +128,7 @@ export const propOptionsValue = {
   format: [celsius, undefined, percent] as const,
   locale: [undefined, 'de-DE', 'ar-EG'] as const,
   trend: [undefined, 30, 0, -45, 90] as const,
+  outdated: [undefined, true] as const,
   ...rootOptions,
 };
 
