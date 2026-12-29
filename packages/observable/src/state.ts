@@ -161,8 +161,7 @@ export class EnumState<T = any> extends Observable<T> {
       throw new RangeError(`"${index}" is a not existing index`);
     }
 
-    const nextValue = this._enum[index];
-    if (nextValue) this.set(nextValue, origin);
+    this.set(this._enum[index] as T, origin);
 
     return this;
   }
