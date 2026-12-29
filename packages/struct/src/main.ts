@@ -574,12 +574,16 @@ export class Struct<T extends StructMembers> {
       throw new Error('input buffer too short');
     }
 
-    const cutoff =
-      alignment === DecodeOpenendedAlignment.START
-        ? this.size
-        : input.length - this.size;
+    if (alignment === DecodeOpenendedAlignment.END) {
+      const cutoff = input.length - this.size;
 
-    return [this.decode(input.subarray(0, cutoff)), input.subarray(cutoff)];
+      return [this.decode(input.subarray(cutoff)), input.subarray(0, cutoff)];
+    }
+
+    return [
+      this.decode(input.subarray(0, this.size)),
+      input.subarray(this.size),
+    ];
   }
 
   encode(input: StructMemberValues<T>): Buffer {
@@ -694,12 +698,16 @@ export class MappedStruct<T extends MappedStructMembers> {
       throw new Error('input buffer too short');
     }
 
-    const cutoff =
-      alignment === DecodeOpenendedAlignment.START
-        ? this.size
-        : input.length - this.size;
+    if (alignment === DecodeOpenendedAlignment.END) {
+      const cutoff = input.length - this.size;
 
-    return [this.decode(input.subarray(0, cutoff)), input.subarray(cutoff)];
+      return [this.decode(input.subarray(cutoff)), input.subarray(0, cutoff)];
+    }
+
+    return [
+      this.decode(input.subarray(0, this.size)),
+      input.subarray(this.size),
+    ];
   }
 
   encode(input: MappedStructMemberValues<T>): Buffer {

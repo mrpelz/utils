@@ -1,6 +1,17 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { Bitmap, Int8, IntBE, IntLE, UInt8, UIntBE, UIntLE } from './main.js';
+import {
+  Bitmap,
+  DecodeOpenendedAlignment,
+  Int8,
+  IntBE,
+  IntLE,
+  MappedStruct,
+  Struct,
+  UInt8,
+  UIntBE,
+  UIntLE,
+} from './main.js';
 
 describe('Bitmap', () => {
   test('starts with the lowest bit', () => {
@@ -47,4 +58,48 @@ describe('integers', () => {
     expect(() => member.encode(max + 1)).toThrow(`(${max})`);
     expect(() => member.encode(0.5)).toThrow('input is not integer');
   });
+});
+
+describe('decodeOpenended', () => {
+  const input = Buffer.of(1, 2, 3, 4, 5);
+
+  const struct = new Struct(new UInt8(), new UIntBE(2));
+  const mappedStruct = new MappedStruct({
+    first: new UInt8(),
+    second: new UIntBE(2),
+  });
+
+  test('decodes the start and returns the rest', () => {
+    const rest = Buffer.of(4, 5);
+
+    expect(struct.decodeOpenended(input)).toEqual([[1, 0x02_03], rest]);
+    expect(mappedStruct.decodeOpenended(input)).toEqual([
+      { first: 1, second: 0x02_03 },
+      rest,
+    ]);
+  });
+
+  test('decodes the end and returns the rest', () => {
+    const { END } = DecodeOpenendedAlignment;
+    const rest = Buffer.of(1, 2);
+
+    expect(struct.decodeOpenended(input, END)).toEqual([[3, 0x04_05], rest]);
+    expect(mappedStruct.decodeOpenended(input, END)).toEqual([
+      { first: 3, second: 0x04_05 },
+      rest,
+    ]);
+  });
+
+  test.each([DecodeOpenendedAlignment.START, DecodeOpenendedAlignment.END])(
+    'there may be no rest, but not too little (%d)',
+    (alignment) => {
+      expect(struct.decodeOpenended(input.subarray(0, 3), alignment)).toEqual([
+        [1, 0x02_03],
+        Buffer.alloc(0),
+      ]);
+      expect(() =>
+        struct.decodeOpenended(input.subarray(0, 2), alignment),
+      ).toThrow('input buffer too short');
+    },
+  );
 });
