@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { weekNumber } from './epochs.js';
+import { daysInMonth, epochs, isLeapYear, weekNumber } from './epochs.js';
 
 describe('weekNumber', () => {
   test.each([
@@ -34,4 +34,16 @@ describe('weekNumber', () => {
       last = current;
     }
   });
+});
+
+test('leap years', () => {
+  expect([1900, 2000, 2023, 2024].map((year) => isLeapYear(year))).toEqual([
+    false,
+    true,
+    false,
+    true,
+  ]);
+  expect(daysInMonth(1, 2024)).toBe(29);
+  expect(epochs.month(1, 2023)).toBe(28 * epochs.day);
+  expect(epochs.year(2024)).toBe(366 * epochs.day);
 });

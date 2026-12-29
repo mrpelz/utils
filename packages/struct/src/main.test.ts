@@ -2,11 +2,20 @@ import { describe, expect, test } from '@jest/globals';
 
 import {
   Bitmap,
+  Bool,
   DecodeOpenendedAlignment,
+  DoubleBE,
+  DoubleLE,
+  FloatBE,
+  FloatLE,
   Int8,
   IntBE,
   IntLE,
   MappedStruct,
+  StaticBuffer,
+  StaticString,
+  staticValue,
+  StringPadding,
   Struct,
   UInt8,
   UIntBE,
@@ -102,4 +111,58 @@ describe('decodeOpenended', () => {
       ).toThrow('input buffer too short');
     },
   );
+});
+
+test.each([
+  ['Bool', new Bool(), true, '01'],
+  ['FloatBE', new FloatBE(), 1.5, '3fc00000'],
+  ['FloatLE', new FloatLE(), 1.5, '0000c03f'],
+  ['DoubleBE', new DoubleBE(), 1.5, '3ff8000000000000'],
+  ['DoubleLE', new DoubleLE(), 1.5, '000000000000f83f'],
+  ['StaticBuffer', new StaticBuffer(2), Buffer.of(1, 2), '0102'],
+  ['StaticString', new StaticString(3), 'ab', '006162'],
+  [
+    'StaticString, padded at the end',
+    new StaticString(3, { padding: StringPadding.END }),
+    'ab',
+    '616200',
+  ],
+])('%s', (_, member, value, hex) => {
+  expect(member.encode(value as never).toString('hex')).toBe(hex);
+  expect(member.decode(Buffer.from(hex, 'hex'))).toEqual(value);
+});
+
+test('refuses what does not fit', () => {
+  expect(() => new StaticString(2).encode('abc')).toThrow('string too long');
+  expect(() => new StaticBuffer(2).encode(Buffer.of(1))).toThrow(
+    'input buffer does not match',
+  );
+  expect(() => new FloatLE().encode(1e39)).toThrow('above representable value');
+  expect(() => new DoubleLE().encode(Number.NaN)).toThrow('not finite');
+  expect(() => new UIntLE(2).decode(Buffer.of(1))).toThrow(
+    'assigned buffer does not match',
+  );
+});
+
+test('structs can be nested', () => {
+  const inner = new MappedStruct({ value: new IntLE(2) });
+  // the types are too deep for TypeScript
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore
+  const outer = new Struct(new UInt8(), inner);
+
+  const buffer = outer.encode([1, { value: -2 }]);
+
+  expect(buffer.toString('hex')).toBe('01feff');
+  expect(outer.decode(buffer)).toEqual([1, { value: -2 }]);
+});
+
+test('fixed values are written, no matter what is given', () => {
+  const struct = new MappedStruct({
+    header: staticValue(0x12_34, new UIntBE(2)),
+    value: new UInt8(),
+  });
+
+  // `header` is not even part of the type
+  expect(struct.encode({ value: 1 }).toString('hex')).toBe('123401');
 });
