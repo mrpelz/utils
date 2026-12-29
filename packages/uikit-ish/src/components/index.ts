@@ -48,6 +48,7 @@ export {
   type SheetGrabberProps,
   type SheetHeaderProps,
   type SheetSnapGroupProps,
+  type SnapGroupProps,
   type SheetTriggerProps,
   type SheetDetent,
   type SheetRegular,
@@ -213,6 +214,7 @@ export {
   type ListDropGroupProps,
   type ListDropTargetProps,
   type ListHeaderProps,
+  type ListDetailProps,
   type ListImageProps,
   type ListIndexItemProps,
   type ListIndexProps,
@@ -375,6 +377,7 @@ export {
   type CardTitleProps,
   type CardTrendProps,
   type CardValueProps,
+  useCardAnchor,
   useCardOrientation,
 } from './card/main.js';
 export {

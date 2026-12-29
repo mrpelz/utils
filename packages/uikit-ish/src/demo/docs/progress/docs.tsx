@@ -64,6 +64,12 @@ export const progressRootRows: readonly PropRow[] = [
   ...formatRows,
   ['tint', 'string (a CSS color)', 'system blue', 'The fill’s color.'],
   [
+    'duration',
+    'number',
+    undefined,
+    'How long each change of its value takes (ms), moving at a steady speed. For a value set every second, 1000 keeps it moving without stopping in between. Without it, each change is a short, eased move.',
+  ],
+  [
     'synchronized',
     'boolean',
     code('true'),

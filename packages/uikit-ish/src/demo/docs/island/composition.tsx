@@ -39,7 +39,7 @@ import {
 import { publicUrl } from '../../tooling/public-url.js';
 import { partPropMaps } from '../part-options.js';
 import { names } from '../viewport/content.js';
-import { MapView } from './map.js';
+import { type Cover, MapView } from './map.js';
 import {
   getPropOptionsOverviewRoot,
   getPropOptionsSliverRoot,
@@ -132,7 +132,13 @@ const placedAndSizedCode = `<Viewport.BlockEnd edgeEffect="none">
 
 <Island.Root side="inline-end" size={420}>…</Island.Root>
 <Island.Root size="fill" />
-<Island.Root maxSize={560} side="center" size="fill">…</Island.Root>`;
+<Island.Root maxSize={560} side="center" size="fill">…</Island.Root>
+
+// Beneath it: what it covers, at a side or at the bottom.
+const left = useAnchorSize('inline-start');
+const right = useAnchorSize('inline-end');
+const height = useAnchorSize('block-end');
+const bottom = left || right ? 0 : height;`;
 
 /** The player's places and widths, chosen in it (see `PlacedAndSized`). */
 const placements = {
@@ -189,6 +195,7 @@ const PlacedAndSized: FunctionComponent = () => {
     usePresentation(id, false, 'tablet');
   const island = partProps['Island.Root'];
   const chosen: FloatingPanelProps = placements[placement];
+  const [cover, setCover] = useState<Cover>({ bottom: 0, left: 0, right: 0 });
 
   return (
     <Component
@@ -201,12 +208,25 @@ const PlacedAndSized: FunctionComponent = () => {
       stage={presentation}
       state={[partState, presentationState]}
       title="Placed and sized"
+      diagnostics={
+        <dl className="island-demo-cover">
+          <dt>cover left</dt>
+          <dd>{cover.left}px</dd>
+          <dt>cover right</dt>
+          <dd>{cover.right}px</dd>
+          <dt>cover bottom</dt>
+          <dd>{cover.bottom}px</dd>
+        </dl>
+      }
     >
       <Viewport.Content
         {...partProps['Viewport.Content']}
         safeArea="none"
       >
-        <MapView />
+        <MapView
+          isFollowing
+          onCover={setCover}
+        />
       </Viewport.Content>
       <Viewport.BlockEnd
         {...partProps['Viewport.BlockEnd']}
@@ -1236,7 +1256,19 @@ export const IslandComposition: FunctionComponent = () => (
         The kitchen sink’s island pages show this.
       </li>
       <li>
+        The map keeps its center clear of the island. At a side, it reads the
+        room the island takes there with <code>useAnchorSize</code> for that
+        inline edge, and the whole height beside it stays free. Centered or
+        filling, the island takes none at a side, and the map keeps clear of its
+        height at the bottom instead. The diagnostics show both.
+      </li>
+      <li>
+        <strong>Library:</strong> the island’s place and width, and the room it
+        takes at a side.
+      </li>
+      <li>
         <strong>Demo:</strong> the player’s buttons are logged, and so is the
+        choice. Which of the island’s sizes the map keeps clear of is the demo’s
         choice.
       </li>
     </ul>

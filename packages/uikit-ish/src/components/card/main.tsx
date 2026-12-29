@@ -63,6 +63,7 @@ export type {
   CardValueProps,
 } from './props.js';
 export { CardBlendScope, cardSizes, useCardOrientation } from './root.js';
+export { useCardAnchor } from './shared.js';
 
 // Cards: a surface for what an app shows or controls in a grid's tile (a
 // `Grid.Item`'s, nested in it), or on its own. Glass (the Sidebar's and

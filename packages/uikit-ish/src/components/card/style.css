@@ -312,6 +312,34 @@
         var(--glass-ui-medium-dark-content)
       );
     }
+
+    /* Filling its card (`fill`): its target stretched from its corner over
+       all of the card (its frame's size), under its own icon and the
+       card's other controls (theirs later, or above it); not while
+       editing, nor shown then. */
+    &[data-card-fill]:not([data-grid-editing], [data-grid-hidden])::before {
+      position: absolute;
+      z-index: -1;
+      width: 100cqw;
+      height: 100cqh;
+      content: '';
+    }
+
+    &[data-card-fill][data-grid-corner^='top']::before {
+      inset-block-start: 0;
+    }
+
+    &[data-card-fill][data-grid-corner^='bottom']::before {
+      inset-block-end: 0;
+    }
+
+    &[data-card-fill][data-grid-corner$='leading']::before {
+      inset-inline-start: 0;
+    }
+
+    &[data-card-fill][data-grid-corner$='trailing']::before {
+      inset-inline-end: 0;
+    }
   }
 
   /* Its symbol: at its top leading corner, a little larger than its text.
@@ -1011,6 +1039,17 @@
     align-self: center;
   }
 
+  /* An outdated value (`outdated`): still shown, dimmer than its card's
+     secondary text (by its color: a translucent text scrolls as smoothly
+     as any, an `opacity` not on iOS), whatever its size or its card's
+     look. */
+  .uikit-card-root .uikit-card-value[data-outdated][data-card-part] {
+    color: color-mix(
+      in srgb,
+      var(--uikit-glass-content-secondary) 60%,
+      transparent
+    );
+  }
 }
 
 /* A flashed card's fade (see above): from the lit glass, and its text. */
@@ -1028,4 +1067,5 @@
   from {
     color: #000;
   }
+
 }

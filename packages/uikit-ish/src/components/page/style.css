@@ -12,7 +12,10 @@
     --uikit-glass-backdrop: var(--color-ui-system-grouped-background);
 
     color: var(--color-ui-label);
-    overscroll-behavior: contain;
+
+    /* (Sideways, on to the browser: e.g. Chrome's swipe back, see
+       Viewport.) */
+    overscroll-behavior: auto contain;
 
     /* Its ends: clear of the insets; the gap to its content is its
        `Viewport.Padding`s' (a list's ends are its container's, see List).

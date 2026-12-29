@@ -1,6 +1,7 @@
 import {
   createContext,
   forwardRef,
+  type RefObject,
   useContext,
   useLayoutEffect,
   useState,
@@ -16,6 +17,8 @@ import type { CardFormat } from './props.js';
 
 /** What a card tells its parts (see `Card.Root`). */
 type CardContextValue = {
+  /** Its root element (see `useCardAnchor`). */
+  root: RefObject<HTMLDivElement | null>;
   /** Its title's id (see `Card.Title`): what its parts are named by. */
   setTitleId: (id: string | undefined) => void;
   titleId: string | undefined;
@@ -32,6 +35,14 @@ export const CardContext = createContext<CardContextValue | undefined>(
  */
 export const useCardTitleId = (): string | undefined =>
   useContext(CardContext)?.titleId;
+
+/**
+ * Its card's element, e.g. a popover's `anchor` (its `Popover.Positioner`'s)
+ * opened from a button in the card (its corner button): the popover
+ * belongs to the card, beside it, not to the button. Outside a card, none.
+ */
+export const useCardAnchor = (): RefObject<HTMLDivElement | null> | undefined =>
+  useContext(CardContext)?.root;
 
 /**
  * Controlled or uncontrolled state, as Base UI's components keep it: which

@@ -207,6 +207,7 @@ const SettledContext = createContext<number | undefined>(undefined);
 const Root = forwardRef<HTMLDivElement, PagerRootProps>(
   (
     {
+      bleed = false,
       className,
       defaultValue = 0,
       onValueChange,
@@ -376,6 +377,7 @@ const Root = forwardRef<HTMLDivElement, PagerRootProps>(
         role: 'region',
         ...props,
         className: cn('uikit-pager-root', className),
+        'data-bleed': bleed ? '' : undefined,
         'data-orientation': orientation,
         'data-pager-part': 'root',
       },

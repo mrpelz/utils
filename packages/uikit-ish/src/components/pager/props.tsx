@@ -13,6 +13,15 @@ export type PagerRootProps = Omit<
   useRender.ComponentProps<'div'>,
   'defaultValue' | 'onChange'
 > & {
+  /**
+   * Reaching under a floating column beside it (a `Layout`'s, e.g. a
+   * floating sidebar) to the screen's edge, its pages as wide: the pages
+   * beside the current one coming in from the edge, under the column.
+   * What's in a page keeps clear of the column by itself (e.g. a
+   * `Layout.Inset`).
+   * @default false
+   */
+  bleed?: boolean;
   /** The initially current page (uncontrolled; from 0). */
   defaultValue?: number;
   /**

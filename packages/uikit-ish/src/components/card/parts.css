@@ -602,7 +602,10 @@
       0 calc(100% - var(--uikit-card-progress, 0%)) 0 0
     );
     inset: 0;
-    transition: clip-path 300ms;
+
+    /* (Given a duration (`duration`): each change that long, linearly.) */
+    transition: clip-path var(--uikit-progress-duration, 300ms)
+      var(--uikit-progress-easing, ease);
 
     &:dir(rtl) {
       clip-path: inset(
@@ -658,6 +661,12 @@
        its symbol, its title's line and the bar, none of them cut.) */
     .uikit-card-layout > .uikit-card-progress-bar {
       margin-top: 6px;
+    }
+
+    /* (Its title one line above it: no room for a second.) */
+    .uikit-card-layout:has(> .uikit-card-progress-bar) > .uikit-card-title {
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
     }
   }
 

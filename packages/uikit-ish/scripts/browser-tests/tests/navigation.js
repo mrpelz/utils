@@ -155,4 +155,132 @@ export const tests = [
       assert.deepEqual(await frames(page), [['current', 0]]);
     },
   },
+  {
+    name: 'navigation: its swipe area beside a floating sidebar; one at the screen’s edge over it while it floats open, swiped back from there',
+    run: async (page) => {
+      await page.browser.send('Page.navigate', { url: 'about:blank' });
+      await page.browser.send('Page.navigate', {
+        url: `${page.url}kitchen-sink#viewport,viewport/veiled`,
+      });
+      await sleep(3000);
+      const open = JSON.stringify(
+        '[data-layout-part=column][data-floating]:not([data-closed])',
+      );
+      const sidebar = await page.evaluate(
+        `Math.round(document.querySelector(${open})?.getBoundingClientRect().right ?? 0)`,
+      );
+      assert.ok(sidebar > 0, 'its sidebar floating open');
+      const areas =
+        await page.evaluate(`[...document.querySelectorAll('.uikit-navigation-swipe-area')].map((element) => ({
+        edge: element.dataset.edge,
+        inLayout: element.parentElement?.dataset.layoutPart === 'root',
+        left: Math.round(element.getBoundingClientRect().left),
+        shown: getComputedStyle(element).display !== 'none',
+      }))`);
+      assert.deepEqual(
+        areas.find(({ edge }) => edge === 'column'),
+        { edge: 'column', inLayout: false, left: sidebar, shown: true },
+        'beside the sidebar',
+      );
+      assert.deepEqual(
+        areas.find(({ edge }) => edge === 'screen'),
+        { edge: 'screen', inLayout: true, left: 0, shown: true },
+        'at the screen’s edge, over the sidebar',
+      );
+      await page.drag([4, 400], [sidebar + 200, 400], {
+        duration: 400,
+        steps: 16,
+      });
+      await sleep(1500);
+      assert.equal(
+        await page.evaluate('decodeURIComponent(location.hash)'),
+        '#viewport',
+        'swiped back',
+      );
+    },
+  },
+  {
+    name: 'navigation: a background in a page moving with it, over the pages beneath, its page see-through; another picture crossfaded, then the one',
+    run: async (page) => {
+      await page.open('navigation-composition-backgrounds');
+      await sleep(600);
+      const press = (text) =>
+        page.evaluate(
+          `[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === ${JSON.stringify(text)}).click()`,
+        );
+      const state = () =>
+        page.evaluate(`(() => {
+          const background = document.querySelector('.uikit-viewport-background');
+          if (!background) return null;
+          const frame = background.closest('.uikit-navigation-frame');
+          const { left, width } = background.getBoundingClientRect();
+          return {
+            frameLeft: Math.round(frame.getBoundingClientRect().left),
+            layers: [...background.children].map((layer) => layer.hasAttribute('data-shown')),
+            left: Math.round(left),
+            pageBackground: getComputedStyle(frame.querySelector('.uikit-page-root')).backgroundColor,
+            rootPageBackground: getComputedStyle(document.querySelector('.uikit-navigation-frame:not(:has(.uikit-viewport-background)) .uikit-page-root')).backgroundColor,
+            width: Math.round(width),
+          };
+        })()`);
+      await press('Beach');
+      await sleep(120);
+      const moving = await state();
+      assert.ok(moving, 'its background there');
+      assert.equal(moving.left, moving.frameLeft, 'moving with its page');
+      assert.ok(moving.left > 0, 'still sliding in');
+      await sleep(900);
+      const shown = await state();
+      assert.equal(shown.left, 0, 'at rest');
+      assert.equal(
+        shown.pageBackground,
+        'rgba(0, 0, 0, 0)',
+        'its page see-through',
+      );
+      assert.notEqual(
+        shown.rootPageBackground,
+        'rgba(0, 0, 0, 0)',
+        'the page beneath its own',
+      );
+      assert.deepEqual(shown.layers, [true], 'one picture');
+
+      await press('Another Picture');
+      await sleep(60);
+      const fading = await state();
+      assert.equal(fading.layers.length, 2, 'the new one over the old');
+      await sleep(1000);
+      const faded = await state();
+      assert.deepEqual(faded.layers, [true], 'then the new one alone');
+    },
+  },
+  {
+    name: 'navigation: focus on the new page’s title after a push; back on what opened it after a pop',
+    run: async (page) => {
+      await page.open('navigation-composition-backgrounds');
+      await sleep(600);
+      const press = (text) =>
+        page.evaluate(
+          `(() => { const button = [...document.querySelectorAll('button')].find((each) => (each.textContent.trim() || each.getAttribute('aria-label')) === ${JSON.stringify(text)}); button.focus(); button.click(); })()`,
+        );
+      const label = JSON.stringify('aria-label');
+      const focused = () =>
+        page.evaluate(
+          `(document.activeElement?.textContent.trim() || document.activeElement?.getAttribute(${label})) ?? ''`,
+        );
+      await press('Beach');
+      await sleep(1000);
+      assert.equal(await focused(), 'Beach', 'its title');
+      assert.equal(
+        await page.evaluate('document.activeElement.className'),
+        'uikit-toolbar-title',
+      );
+      await press('Places');
+      await sleep(1000);
+      assert.equal(await focused(), 'Beach', 'what opened it');
+      assert.equal(
+        await page.evaluate('document.activeElement.tagName'),
+        'BUTTON',
+      );
+    },
+  },
 ];

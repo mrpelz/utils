@@ -277,6 +277,23 @@ export const viewportProviderRows: readonly PropRow[] = [
 ];
 
 export const viewportBackgroundRows: readonly PropRow[] = [
+  [
+    'children',
+    'ReactNode',
+    undefined,
+    <>
+      What it shows, each child filling it (images and videos covering it). A
+      single child with a <code>key</code> crossfades to the next one when the
+      key changes, once that one’s image or video has loaded, and the glass in
+      front samples its backdrop again. With motion reduced, it changes at once.
+      In a <a href={publicUrl('navigation')}>Navigation</a>’s page, it belongs
+      to that page and moves with it (see{' '}
+      <a href={publicUrl('navigation/composition#a-background-for-each-page')}>
+        A background for each page
+      </a>
+      ).
+    </>,
+  ],
   ...elementRows('div', 'HTMLDivElement'),
 ];
 
@@ -489,7 +506,15 @@ export const useAnchorSizeRows: readonly PropRow[] = [
     'edge',
     union('block-start', 'block-end', 'inline-start', 'inline-end'),
     undefined,
-    'The edge whose tallest anchor it reads (in its scope).',
+    <>
+      The edge whose tallest anchor it reads (in its scope). At an inline edge,
+      a regular island placed at that side counts too, with the room it takes
+      from that edge (see{' '}
+      <a href={publicUrl('island/composition#placed-and-sized')}>
+        Placed and sized
+      </a>
+      ).
+    </>,
   ],
   [
     'handle',

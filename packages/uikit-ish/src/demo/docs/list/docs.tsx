@@ -634,6 +634,12 @@ export const listTextRows: readonly PropRow[] = [
 ];
 
 export const listDetailRows: readonly PropRow[] = [
+  [
+    'wrap',
+    'boolean',
+    code('false'),
+    'Whether a long value (for example a revision or an address) wraps instead of staying on one line. It then takes the room its row has left, as much as the row’s content, and it can be selected.',
+  ],
   ...renderRows('span', 'HTMLElement'),
 ];
 

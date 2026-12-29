@@ -103,6 +103,7 @@ export const propOptionsGuideSwipeArea = {
   className: commonPropOptions.className,
   style: commonPropOptions.style,
   width: [undefined, 44] as const,
+  edge: [undefined, 'column', 'screen'] as const,
 };
 
 /** A view's parts: the one it's about, open and emphasized. */

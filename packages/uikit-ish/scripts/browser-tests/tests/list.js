@@ -125,6 +125,13 @@ const swipeSide = async (page, group, index) => {
 /** Hides the first header's 44px button, to measure the header alone. */
 const hideHeaderButton = `document.querySelector(${JSON.stringify('[data-list-part=header] [data-list-part=accessory]')}).style.display = 'none'`;
 
+/**
+ * A value, quoted for a script (see `page.evaluate`).
+ *
+ * @param {unknown} value
+ */
+const q = (value) => JSON.stringify(value);
+
 /** @type {import('../lib.js').Test[]} */
 export const tests = [
   {
@@ -1730,6 +1737,70 @@ export const tests = [
         `document.querySelector(${JSON.stringify('[data-list-part=row] [aria-haspopup]')}).matches(':focus-visible')`,
       );
       assert.equal(ringed, false);
+    },
+  },
+  {
+    name: 'list: sections out of view skipped once measured (the scroll height kept); a page sliding in complete',
+    run: async (page) => {
+      await page.browser.send('Page.navigate', { url: 'about:blank' });
+      await page.browser.send('Page.navigate', {
+        url: `${page.url}kitchen-sink#list,list/index`,
+      });
+      await page.evaluate(
+        `window.skipped = 0; document.addEventListener(${q('contentvisibilityautostatechange')}, (event) => { if (event.skipped) window.skipped += 1; }, true)`,
+      );
+      await sleep(3000);
+      const read = () =>
+        page.evaluate(`(() => {
+          const sections = [...document.querySelectorAll('[data-navigation-role=current] .uikit-list-section')];
+          return {
+            measured: sections.every((section) => section.hasAttribute('data-list-measured')),
+            scrollHeight: sections[0].closest('.uikit-page-root').scrollHeight,
+            skipped: window.skipped,
+          };
+        })()`);
+      const first = await read();
+      assert.ok(first.measured, 'each measured');
+      assert.ok(first.skipped > 0, 'those out of view skipped');
+      await page.evaluate(
+        `document.querySelector(${q('[data-navigation-role=current] .uikit-page-root')}).scrollTop = 1e6`,
+      );
+      await sleep(500);
+      const scrolled = await read();
+      assert.equal(scrolled.scrollHeight, first.scrollHeight, 'no jump');
+
+      await page.open('navigation-composition-backgrounds');
+      await sleep(600);
+      await page.evaluate(
+        `[...document.querySelectorAll(${q('button')})].find((button) => button.textContent.trim() === ${q('Beach')}).click()`,
+      );
+      await sleep(100);
+      const sliding = await page.evaluate(
+        `[...document.querySelectorAll(${q('[data-navigation-destination] .uikit-list-section')})].map((section) => getComputedStyle(section).contentVisibility)`,
+      );
+      assert.ok(sliding.length > 0, 'a page sliding in');
+      assert.ok(
+        sliding.every((value) => value === 'visible'),
+        'complete as it slides in',
+      );
+    },
+  },
+  {
+    name: 'list: a title colored by its own color scheme (a part of a light list made dark), not inherited',
+    run: async (page) => {
+      await page.browser.send('Page.navigate', { url: 'about:blank' });
+      await page.browser.send('Page.navigate', {
+        url: `${page.url}kitchen-sink#list,list/index`,
+      });
+      await sleep(3000);
+      const colors = await page.evaluate(`(() => {
+        const group = document.querySelector(${q('[data-navigation-role=current] .uikit-list-group')});
+        const title = group.querySelector(${q('.uikit-list-title')});
+        const before = getComputedStyle(title).color;
+        group.style.colorScheme = ${q('dark')};
+        return [before, getComputedStyle(title).color];
+      })()`);
+      assert.deepEqual(colors, ['rgb(0, 0, 0)', 'rgb(255, 255, 255)']);
     },
   },
 ];

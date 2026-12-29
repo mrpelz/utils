@@ -60,3 +60,18 @@
 .island-demo-map .maplibregl-ctrl-top-right {
   top: var(--uikit-safe-area-inset-top, 0);
 }
+
+/* The placed island's cover, in its demo's diagnostics (see map.tsx). */
+.island-demo-cover {
+  display: grid;
+  margin: 0;
+  color: var(--color-ui-label);
+  column-gap: 16px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  grid-template-columns: auto auto;
+
+  & dd {
+    margin: 0;
+  }
+}

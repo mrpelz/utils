@@ -134,6 +134,7 @@ export const ProgressBar = forwardRef<HTMLDivElement, CardProgressBarProps>(
       'aria-labelledby': ariaLabelledBy,
       children,
       className,
+      duration,
       render,
       style,
       tint: tintProp,
@@ -190,6 +191,10 @@ export const ProgressBar = forwardRef<HTMLDivElement, CardProgressBarProps>(
         style: withStyle(
           {
             '--uikit-card-progress': `${String(shareOf(value, min, max) * 100)}%`,
+            '--uikit-progress-duration':
+              duration === undefined ? undefined : `${String(duration)}ms`,
+            '--uikit-progress-easing':
+              duration === undefined ? undefined : 'linear',
             '--uikit-card-progress-tint': tint,
           },
           style,

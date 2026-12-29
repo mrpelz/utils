@@ -26,6 +26,7 @@ import {
   usePortalContainer,
   withStyle,
 } from '../utils/main.js';
+import { useCrossfade } from './crossfade.js';
 import { currentLayer, subscribeCurrent } from './current.js';
 import {
   registerScroller,
@@ -84,6 +85,7 @@ export {
   useAnchorSize,
   useChildViewportScope,
   useCreateViewportAnchorHandle,
+  useInlineRoom,
   ViewportAnchorHandle,
   ViewportScopeContext,
 } from './padding.js';
@@ -963,7 +965,8 @@ const Provider: FunctionComponent<ViewportProviderProps> = ({
 };
 
 // A regular width: the window's, from 768px.
-const regularQuery = '(width >= 768px)';
+const regularWidth = 768;
+const regularQuery = `(width >= ${regularWidth}px)`;
 
 // iPadOS' app switcher snapshots (measured on an iPad Air, iPadOS 26, a
 // Home Screen app; see the docs' `useSizeClass`):
@@ -1116,6 +1119,44 @@ export const useCurrentScroller = (): Element | undefined => {
  */
 export const useSizeClass = (): SizeClass =>
   useSyncExternalStore(subscribeRegular, readSizeClass, () => 'compact');
+
+/**
+ * The size class of an element's room (its parent's content box, e.g. a
+ * column's anchor, beside a sidebar and clear of a floating one): regular
+ * from 768px, as the window's. The window's until it's measured; held as
+ * the window's is (see above).
+ */
+export const useRoomSizeClass = (ref: RefObject<Element | null>): SizeClass => {
+  const windowClass = useSizeClass();
+  const [own, setOwn] = useState<SizeClass>();
+
+  useLayoutEffect(() => {
+    const room = ref.current?.parentElement;
+    if (!room) return undefined;
+    const measure = () => {
+      if (isSnapshot) return;
+      const style = getComputedStyle(room);
+      const width =
+        room.clientWidth -
+        (Number.parseFloat(style.paddingInlineStart) || 0) -
+        (Number.parseFloat(style.paddingInlineEnd) || 0);
+      setOwn(width >= regularWidth ? 'regular' : 'compact');
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(room);
+    // (The hold released: read anew.)
+    const unsubscribe = subscribeRegular(measure);
+
+    return () => {
+      observer.disconnect();
+      unsubscribe();
+    };
+  }, [ref]);
+
+  // (A compact window: never a regular room.)
+  return windowClass === 'compact' ? 'compact' : (own ?? windowClass);
+};
 
 /** The visual viewport and the keyboard's height (needs a `Provider`). */
 export const useVisualViewport = (): VisualViewportState => {
@@ -1756,18 +1797,26 @@ const KeyboardAccessory = forwardRef<
  * video, showing where nothing in front paints (e.g. beside a layout's
  * floating column, or between its columns). On iOS 27, its page's top bars
  * (its scope's, see `useBackgroundRegistration`) soft by default while
- * it's shown (see ios27.ts).
+ * it's shown (see ios27.ts). A single keyed child crossfaded to the next
+ * as its key changes (once loaded; then the backdrops sampled again, see
+ * crossfade.tsx). In a `Navigation`'s page: that page's, moving with it,
+ * over the pages beneath (see Navigation's style.css).
  */
 const Background = forwardRef<HTMLDivElement, ViewportBackgroundProps>(
-  ({ className, ...props }, ref) => {
+  ({ children, className, ...props }, forwardedRef) => {
+    const ref = useForwardedRef(forwardedRef);
     useBackgroundRegistration();
+    // (Its child faded to another, by its key: see crossfade.tsx.)
+    const layers = useCrossfade(children, ref);
     return (
       <div
         ref={ref}
         {...props}
         className={cn('uikit-viewport-background', className)}
         data-viewport-part="background"
-      />
+      >
+        {layers}
+      </div>
     );
   },
 );

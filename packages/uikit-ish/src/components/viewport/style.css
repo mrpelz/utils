@@ -78,6 +78,49 @@
     & > :is(img, video) {
       object-fit: cover;
     }
+
+    /* Its child crossfaded (a keyed child, see crossfade.tsx): each in a
+       layer filling it, the newest over the others, faded in once it's
+       shown (motion reduced: at once). Not in a scroller (fixed): an
+       opacity fade costs nothing there. */
+    & > .uikit-viewport-background-layer {
+      display: grid;
+      opacity: 0;
+      transition: opacity 500ms ease-in-out;
+
+      &[data-shown] {
+        opacity: 1;
+      }
+    }
+
+    & > :where(.uikit-viewport-background-layer) > * {
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      min-height: 0;
+      box-sizing: border-box;
+      grid-area: 1 / 1;
+    }
+
+    & > :where(.uikit-viewport-background-layer) > :is(img, video) {
+      object-fit: cover;
+    }
+  }
+
+  @scope ([data-uikit-reduced-motion='true'])
+    to ([data-uikit-settings]:not([data-uikit-reduced-motion='true'])) {
+    .uikit-viewport-background-layer:where(:scope, :scope *) {
+      transition: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    @scope ([data-uikit-settings]:not([data-uikit-reduced-motion]))
+      to ([data-uikit-settings][data-uikit-reduced-motion]) {
+      .uikit-viewport-background-layer:where(:scope, :scope *) {
+        transition: none;
+      }
+    }
   }
 
   /* A screen's layers' box (see main.tsx's `Provider`): fixed, filling
@@ -562,7 +605,10 @@
     padding: var(--uikit-viewport-safe-top) var(--uikit-viewport-safe-right)
       var(--uikit-viewport-safe-bottom) var(--uikit-viewport-safe-left);
     inset-inline: 0;
-    overscroll-behavior: contain;
+
+    /* (Up and down its own; sideways, nothing of its own to scroll: on to
+       the browser, e.g. Chrome's two-finger swipe back on a trackpad.) */
+    overscroll-behavior: auto contain;
     translate: 0 var(--uikit-viewport-bounce);
 
     /* Bouncing even when its content fits (`alwaysBounce`): a box 1px

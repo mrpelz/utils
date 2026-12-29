@@ -1,7 +1,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
-import { FunctionComponent, useEffect, useRef } from 'react';
+import { FunctionComponent, useEffect, useMemo, useRef } from 'react';
 
 import {
   useAnchorSize,
@@ -14,8 +14,9 @@ import { hideFromCode } from '../../tooling/frame/render-code.js';
 // A map filling the content layer (MapLibre, OpenStreetMap's tiles; dark,
 // by the color scheme: filtered, see style.css): the page an island floats
 // over. Following the island (`isFollowing`), its camera
-// kept clear of it (its padding: the bottom anchor's size, as the island
-// settles); its controls kept clear of it and of the safe area insets always (by
+// kept clear of it (its padding: at a side, the room it takes there, see
+// `useAnchorSize` for the inline edges; else the bottom anchor's size, as
+// the island settles; told by `onCover`, the demo's diagnostics); its controls kept clear of it and of the safe area insets always (by
 // the content layer's `--uikit-viewport-anchor-block-end`, see style.css;
 // regular, only those at its inline start: the island a panel there).
 // Loaded as it's shown (client only); its worker the file it ships, as an
@@ -37,16 +38,39 @@ const style: StyleSpecification = {
   version: 8,
 };
 
+/** What an island covers of the map (px), at its sides and its bottom. */
+export type Cover = { bottom: number; left: number; right: number };
+
+/**
+ * What an island covers (see `Cover`): at a side (a panel there), the room
+ * it takes at that side, its full height beside it free; else its height,
+ * at the bottom.
+ */
+const useCover = (): Cover => {
+  const start = useAnchorSize('inline-start');
+  const end = useAnchorSize('inline-end');
+  const height = useAnchorSize('block-end');
+  const isRtl = document.documentElement.dir === 'rtl';
+  const [left, right] = isRtl ? [end, start] : [start, end];
+
+  return useMemo(
+    () => ({ bottom: left || right ? 0 : height, left, right }),
+    [height, left, right],
+  );
+};
+
 /** Where it shows: a harbor (Hamburg's). */
 const center: [number, number] = [9.9666, 53.5442];
 
 export const MapView: FunctionComponent<{
   /** Its camera kept clear of the island, as it settles. */
   isFollowing?: boolean;
-}> = ({ isFollowing = false }) => {
+  /** What the island covers (px), as it changes. */
+  onCover?: (cover: Cover) => void;
+}> = ({ isFollowing = false, onCover }) => {
   const ref = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | undefined>(undefined);
-  const bottom = useAnchorSize('block-end');
+  const cover = useCover();
   const { keyboardInset } = useVisualViewport();
   const { colorScheme } = useSettings();
   // (Regular: the island a panel at the inline start, as the island's own
@@ -102,9 +126,15 @@ export const MapView: FunctionComponent<{
     const padding = Math.max(0, inset - keyboardInset);
     map.current?.easeTo({
       duration: 300,
-      padding: { bottom: bottom + padding },
+      padding: {
+        bottom: cover.bottom ? cover.bottom + padding : 0,
+        left: cover.left,
+        right: cover.right,
+      },
     });
-  }, [bottom, isFollowing, keyboardInset]);
+  }, [cover, isFollowing, keyboardInset]);
+
+  useEffect(() => onCover?.(cover), [cover, onCover]);
 
   // (Its own element MapLibre's: its stylesheet positions that.)
   return (
@@ -120,4 +150,4 @@ export const MapView: FunctionComponent<{
 
 // (A stand-in for the app's map: shown in the code without its demo-only
 // props.)
-hideFromCode(MapView, ['isFollowing']);
+hideFromCode(MapView, ['isFollowing', 'onCover']);

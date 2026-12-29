@@ -28,6 +28,14 @@ export type CardCornerButtonProps = Omit<
   'whileEditing'
 > & {
   /**
+   * Pressed anywhere on its card (e.g. a button opening its details): its
+   * target stretched over all of the card, under the card's other
+   * controls (a switch, a slider, its other corner buttons); not while
+   * editing.
+   * @default false
+   */
+  fill?: boolean;
+  /**
    * In edit mode: hidden then (`hide`), shown only then (`show`, e.g. a
    * button opening the card's settings), or either way (`stay`). Shown
    * while editing, it's over the card's veil, in the grid's controls'
@@ -113,6 +121,12 @@ export type CardValueProps = Omit<
      * number, after it (e.g. a `Card.Trend`).
      */
     children?: ReactNode;
+    /**
+     * Out of date (e.g. its device unreachable): still shown, but dimmer
+     * than a value measured just now (by its color).
+     * @default false
+     */
+    outdated?: boolean;
     /** A number, formatted (see `format`); else its children. */
     value?: number;
   };
@@ -222,6 +236,12 @@ export type CardProgressBarProps = useRender.ComponentProps<'div'> & {
    * on the well and again on the fill.
    */
   children?: ReactNode;
+  /**
+   * How long each change of its value takes (ms), moving steadily
+   * (linearly): e.g. 1000 for a value set each second, so it never stops
+   * in between. Left out, a short eased move.
+   */
+  duration?: number;
   /**
    * Its fill's color.
    * @default the app's tint

@@ -90,6 +90,14 @@ type ColumnContextValue = {
 
 const ColumnContext = createContext<ColumnContextValue | undefined>(undefined);
 
+/**
+ * The layout around what's in a column (its root element, once mounted),
+ * e.g. for a part over all of its columns (a navigation's swipe area at
+ * the screen's edge); outside a `Layout`, none.
+ */
+export const useLayoutElement = (): HTMLElement | null =>
+  useContext(ColumnContext)?.element?.parentElement ?? null;
+
 /** How far an arrow key resizes (Shift: further). */
 const keyStep = 10;
 const keyStepLarge = 50;

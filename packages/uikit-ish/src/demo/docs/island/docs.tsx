@@ -50,11 +50,13 @@ export const islandRootRows: readonly PropRow[] = [
   [
     'compact',
     'boolean',
-    'by the window’s width (compact below 768px)',
+    'by its anchor’s width (compact below 768px)',
     <>
       Spans the screen less 8px on each side, as on a phone. When it isn’t
       compact, it’s a floating panel, placed by <code>side</code> and as wide as{' '}
-      <code>size</code>.
+      <code>size</code>. By default it’s compact when its anchor is narrower
+      than 768px, so an island in a column beside a sidebar is compact while
+      the column is narrow, even on a wide screen.
     </>,
   ],
   ...floatingPanelRows(
@@ -182,7 +184,15 @@ export const islandSnapGroupRows: readonly PropRow[] = [
     'children',
     'ReactNode',
     undefined,
-    'What it reveals: the content after the group before it, up to its own end. Left empty, it makes a stop with only the header (in the content), or a sliver (in the header, right after the grabber).',
+    <>
+      What it reveals: the content after the group before it, up to its own end.
+      Left empty, it makes a stop with only the header (in the content), or a sliver (in the header, right after the grabber). It’s the same part as{' '}
+      <PartLink part="Sheet.SnapGroup" />: it finds the sheet or island it’s in by itself. In
+      neither (on a page, in a <a href={publicUrl('popover')}>Popover</a>),
+      it’s only a box around its children, so the same content can be shown
+      anywhere. The content margin below it counts towards its stop whatever
+      comes after it.
+    </>,
   ],
   ...elementRows('div', 'HTMLDivElement'),
 ];

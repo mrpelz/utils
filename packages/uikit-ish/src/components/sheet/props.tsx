@@ -43,14 +43,20 @@ export type SheetTriggerProps<Payload = unknown> = Omit<
   snapPoint?: string;
 };
 
-export type SheetSnapGroupProps = ComponentProps<'div'> & {
+export type SnapGroupProps = ComponentProps<'div'> & {
   /**
-   * Its snap point's name: the sheet snaps to show everything up to its
-   * end (its header too), named so in the root's `snapPoint`,
-   * `defaultSnapPoint` and `onSnapPointChange`.
+   * Its stop's name: the sheet or island shows everything up to its end
+   * (its header too), named so in the root's `snapPoint`,
+   * `defaultSnapPoint` and `onSnapPointChange`. In an island, empty after
+   * the content's start: its header alone, its bar centered; empty, in the
+   * header right after its grabber: a sliver, its grabber alone. In
+   * neither: unused.
    */
   value: string;
 };
+
+/** `Sheet.SnapGroup` (the same part as `Island.SnapGroup`). */
+export type SheetSnapGroupProps = SnapGroupProps;
 
 export type SheetPopupProps = Omit<BaseDrawer.Popup.Props, 'ref'> &
   GlassSurfaceProps &

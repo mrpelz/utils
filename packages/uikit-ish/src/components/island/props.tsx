@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 
 import type { GlassSurfaceProps } from '../glass/main.js';
 import type { GlassModeProps } from '../glass/props.js';
+import type { SnapGroupProps } from '../sheet/props.js';
 import type { FloatingPanelProps } from '../utils/main.js';
 import type { ViewportEdgeEffect } from '../viewport/main.js';
 
@@ -20,7 +21,7 @@ export type IslandRootProps = ComponentProps<'div'> &
     /**
      * Spanning the screen less 8px a side (as on a phone), or (not compact)
      * a floating panel, placed by `side`, as wide as `size`.
-     * @default by the window's width (compact below 768px)
+     * @default by its anchor's width (its column's, beside a sidebar; compact below 768px)
      */
     compact?: boolean;
     /**
@@ -65,13 +66,5 @@ export type IslandGrabberProps = ComponentProps<'div'> & {
 
 export type IslandContentProps = ComponentProps<'div'> & GlassModeProps;
 
-export type IslandSnapGroupProps = ComponentProps<'div'> & {
-  /**
-   * Its stop's name: the island shows everything up to its end (its header
-   * too), named so in the root's `snapPoint`, `defaultSnapPoint` and
-   * `onSnapPointChange`. Empty, after the content's start: its header
-   * alone, its bar centered; empty, in the header right after its grabber:
-   * a sliver, its grabber alone.
-   */
-  value: string;
-};
+/** `Island.SnapGroup` (the same part as `Sheet.SnapGroup`). */
+export type IslandSnapGroupProps = SnapGroupProps;

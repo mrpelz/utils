@@ -28,6 +28,11 @@ import {
   useSnap,
 } from '../sheet/snap.js';
 import {
+  isFollowedOf,
+  SnapGroup,
+  SnapGroupHostContext,
+} from '../sheet/snap-group.js';
+import {
   cn,
   floatingPanelAttributes,
   useForwardedRef,
@@ -38,8 +43,9 @@ import {
   useAnchorRegistration,
   useAnchorSize,
   useCurrentLayer,
+  useInlineRoom,
+  useRoomSizeClass,
   useScrollerRegistration,
-  useSizeClass,
   useVisualViewport,
   ViewportInsetContext,
   ViewportScopeContext,
@@ -484,10 +490,136 @@ const useMaxHeight = (ref: RefObject<HTMLElement | null>) => {
 };
 
 /**
+ * A stop of the island's (see `Root`): swiped up, it reveals its content
+ * group by group, snapping to show everything up to a group's end (and the
+ * content margin after it, a group following). Empty, after the content's
+ * start: its header alone, its bar centered in it; empty, in its header
+ * right after its grabber: a sliver, its grabber alone.
+ */
+const IslandSnapGroup = forwardRef<HTMLDivElement, IslandSnapGroupProps>(
+  ({ className, value, ...props }, forwardedRef) => {
+    const ref = useForwardedRef(forwardedRef);
+    // (Its report alone: stable.)
+    const report = useContext(SnapReportContext);
+    const setSliver = useContext(SliverContext);
+
+    useLayoutEffect(() => {
+      const { current: element } = ref;
+      const panel = element?.closest<HTMLElement>('[data-island-part=panel]');
+      if (!element || !panel || !report) return undefined;
+      const content = element.closest<HTMLElement>(
+        '[data-island-part=content]',
+      );
+      const header = panel.querySelector<HTMLElement>(
+        ':scope > [data-island-part=header]',
+      );
+      const isInHeader = header?.contains(element) ?? false;
+      // (In its header: a sliver's.)
+      if (isInHeader) setSliver?.(value);
+
+      // From its panel's top, as unscrolled.
+      const measure = () => {
+        const { top } = panel.getBoundingClientRect();
+        const end =
+          element.getBoundingClientRect().bottom -
+          top +
+          (content?.scrollTop ?? 0);
+        // Empty, in the content (its header alone): its bar as far from
+        // the stop's end as from the top (what shows in it, e.g. its
+        // buttons: not its box).
+        // (All its bars: e.g. a search field's below a title's.)
+        const bars = [
+          ...(header?.querySelectorAll<HTMLElement>(
+            ':scope > :not([data-island-part=grabber])',
+          ) ?? []),
+        ];
+        if (!isInHeader && element.offsetHeight === 0 && bars.length > 0) {
+          let contentTop = Number.POSITIVE_INFINITY;
+          let contentBottom = Number.NEGATIVE_INFINITY;
+          for (const part of bars.flatMap((bar) => [
+            ...bar.querySelectorAll('*'),
+          ])) {
+            const box = part.getBoundingClientRect();
+            if (box.height === 0) continue;
+            contentTop = Math.min(contentTop, box.top);
+            contentBottom = Math.max(contentBottom, box.bottom);
+          }
+          if (contentBottom > contentTop) {
+            report(
+              value,
+              Math.round(contentBottom - top + (contentTop - top)),
+              true,
+            );
+            return;
+          }
+        }
+        // Anything after it (another group, a list): the content margin
+        // below it.
+        const isFollowed = isFollowedOf(element);
+        const margin = isFollowed
+          ? Number.parseFloat(
+              getComputedStyle(element).getPropertyValue(
+                '--uikit-content-margin-block-end',
+              ),
+            ) || 16
+          : 0;
+        // (Pinned: in its header, empty, or not in its content.)
+        report(
+          value,
+          Math.round(end + margin),
+          isInHeader || !content || element.offsetHeight === 0,
+        );
+      };
+
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(element);
+      observer.observe(panel);
+      // What precedes it: moving it, not resizing it.
+      for (const sibling of element.parentElement?.children ?? []) {
+        if (sibling === element) break;
+        observer.observe(sibling);
+      }
+      if (header) observer.observe(header);
+      if (content) observer.observe(content);
+
+      return () => {
+        observer.disconnect();
+        report(value, undefined);
+        if (isInHeader) setSliver?.(undefined);
+      };
+    }, [ref, report, setSliver, value]);
+
+    return (
+      <div
+        ref={ref}
+        data-island-part="snap-group"
+        {...props}
+        className={cn('uikit-island-snap-group', className)}
+      />
+    );
+  },
+);
+
+/**
  * The island (see above): its stops by its snap groups' `value`s, at
  * `snapPoint` (controlled) or `defaultSnapPoint` (else its lowest), a stop
  * the user swipes to told by `onSnapPointChange`.
  */
+/**
+ * The side an island takes room at, regular (see `useInlineRoom`: for
+ * what's beneath it, `useAnchorSize` for that inline edge): its own,
+ * neither centered nor filling its room.
+ */
+const sideOf = ({
+  maxSize,
+  side = 'inline-start',
+  size,
+}: Pick<IslandRootProps, 'maxSize' | 'side' | 'size'>) =>
+  side === 'center' || (size === 'fill' && maxSize === undefined)
+    ? undefined
+    : side;
+
 const Root = forwardRef<HTMLDivElement, IslandRootProps>(
   (
     {
@@ -513,8 +645,11 @@ const Root = forwardRef<HTMLDivElement, IslandRootProps>(
     // Its capsule's glass's tone, its content's color scheme (see Glass).
     const panel = useRef<HTMLDivElement>(null);
     const scheme = useGlassScheme(panel, context);
-    const sizeClass = useSizeClass();
+    // (By its room's width, e.g. its column's beside a sidebar: not the
+    // window's.)
+    const sizeClass = useRoomSizeClass(ref);
     const isRegular = !(compact ?? sizeClass === 'compact');
+    useInlineRoom(ref, isRegular ? sideOf({ maxSize, side, size }) : undefined);
     const maxHeight = useMaxHeight(ref);
     // Its header's scope (see Viewport.Padding): its own.
     const [scope] = useState(() => ({}));
@@ -604,86 +739,88 @@ const Root = forwardRef<HTMLDivElement, IslandRootProps>(
       <ViewportScopeContext.Provider value={scope}>
         <ViewportInsetContext.Provider value>
           <SnapReportContext.Provider value={report}>
-            <SliverContext.Provider value={setSliver}>
-              <div
-                ref={ref}
-                data-regular={flag(isRegular)}
-                data-side={floating['data-side']}
-                data-sliver={flag(isSliver)}
-                data-snap={flag(isSnapping)}
-                style={withStyle(
-                  {
-                    ...floating.style,
-                    '--uikit-island-max-height':
-                      maxHeight === undefined
-                        ? undefined
-                        : `${String(maxHeight)}px`,
-                    '--uikit-island-lowest': `${String(lowest)}px`,
-                    '--uikit-island-shown':
-                      shown === undefined ? undefined : `${String(shown)}px`,
-                  },
-                  style,
-                )}
-                {...props}
-                className={cn('uikit-island', className)}
-                data-island-part="root"
-              >
+            <SnapGroupHostContext.Provider value={IslandSnapGroup}>
+              <SliverContext.Provider value={setSliver}>
                 <div
-                  ref={scroller}
-                  className="uikit-island-scroller"
-                  data-island-part="scroller"
-                  data-stranded={flag(isStranded)}
+                  ref={ref}
+                  data-regular={flag(isRegular)}
+                  data-side={floating['data-side']}
+                  data-sliver={flag(isSliver)}
+                  data-snap={flag(isSnapping)}
+                  style={withStyle(
+                    {
+                      ...floating.style,
+                      '--uikit-island-max-height':
+                        maxHeight === undefined
+                          ? undefined
+                          : `${String(maxHeight)}px`,
+                      '--uikit-island-lowest': `${String(lowest)}px`,
+                      '--uikit-island-shown':
+                        shown === undefined ? undefined : `${String(shown)}px`,
+                    },
+                    style,
+                  )}
+                  {...props}
+                  className={cn('uikit-island', className)}
+                  data-island-part="root"
                 >
-                  {/* The room it's scrolled up out of (snapping; short of its
+                  <div
+                    ref={scroller}
+                    className="uikit-island-scroller"
+                    data-island-part="scroller"
+                    data-stranded={flag(isStranded)}
+                  >
+                    {/* The room it's scrolled up out of (snapping; short of its
                     lowest stop), its stops in its flow (see Sheet's), within
                     its scroll's range (the last at its end). */}
-                  <div
-                    aria-hidden="true"
-                    className="uikit-island-spacer"
-                    data-island-part="spacer"
-                  >
-                    {isSnapping
-                      ? positions.map((stop, stopIndex) => (
-                          <span
-                            // (By place: one re-measured moves, still the
-                            // one snapped to.)
-
-                            key={stopIndex}
-                            className="uikit-island-stop"
-                            data-island-part="stop"
-                            // (Not snapped to: its content scrolled, see
-                            // snap.ts.)
-                            data-ignored={
-                              ignored[stopIndex] === true ? '' : undefined
-                            }
-                            style={{
-                              marginTop: `min(${String(stop)}px, 100cqh)`,
-                            }}
-                          />
-                        ))
-                      : null}
-                  </div>
-                  {/* Its capsule: its glass's colors (by class), its glass a
-                    layer of its own (a sliver's fading in, see above). */}
-                  <div
-                    ref={panel}
-                    className="uikit-island-panel uikit-glass-medium uikit-glass-panel"
-                    data-color-scheme={scheme}
-                    data-island-part="panel"
-                    style={colorSchemeStyle(scheme)}
-                  >
                     <div
                       aria-hidden="true"
-                      className="uikit-island-glass"
-                      data-island-part="glass"
-                    />
-                    <ColorSchemeScope colorScheme={scheme}>
-                      {children}
-                    </ColorSchemeScope>
+                      className="uikit-island-spacer"
+                      data-island-part="spacer"
+                    >
+                      {isSnapping
+                        ? positions.map((stop, stopIndex) => (
+                            <span
+                              // (By place: one re-measured moves, still the
+                              // one snapped to.)
+
+                              key={stopIndex}
+                              className="uikit-island-stop"
+                              data-island-part="stop"
+                              // (Not snapped to: its content scrolled, see
+                              // snap.ts.)
+                              data-ignored={
+                                ignored[stopIndex] === true ? '' : undefined
+                              }
+                              style={{
+                                marginTop: `min(${String(stop)}px, 100cqh)`,
+                              }}
+                            />
+                          ))
+                        : null}
+                    </div>
+                    {/* Its capsule: its glass's colors (by class), its glass a
+                    layer of its own (a sliver's fading in, see above). */}
+                    <div
+                      ref={panel}
+                      className="uikit-island-panel uikit-glass-medium uikit-glass-panel"
+                      data-color-scheme={scheme}
+                      data-island-part="panel"
+                      style={colorSchemeStyle(scheme)}
+                    >
+                      <div
+                        aria-hidden="true"
+                        className="uikit-island-glass"
+                        data-island-part="glass"
+                      />
+                      <ColorSchemeScope colorScheme={scheme}>
+                        {children}
+                      </ColorSchemeScope>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </SliverContext.Provider>
+              </SliverContext.Provider>
+            </SnapGroupHostContext.Provider>
           </SnapReportContext.Provider>
         </ViewportInsetContext.Provider>
       </ViewportScopeContext.Provider>
@@ -736,122 +873,6 @@ const Content = forwardRef<HTMLDivElement, IslandContentProps>(
         />
         <EdgeEffects scroller={ref} />
       </>
-    );
-  },
-);
-
-/**
- * A stop of the island's (see `Root`): swiped up, it reveals its content
- * group by group, snapping to show everything up to a group's end (and the
- * content margin after it, a group following). Empty, after the content's
- * start: its header alone, its bar centered in it; empty, in its header
- * right after its grabber: a sliver, its grabber alone.
- */
-const SnapGroup = forwardRef<HTMLDivElement, IslandSnapGroupProps>(
-  ({ className, value, ...props }, forwardedRef) => {
-    const ref = useForwardedRef(forwardedRef);
-    // (Its report alone: stable.)
-    const report = useContext(SnapReportContext);
-    const setSliver = useContext(SliverContext);
-
-    useLayoutEffect(() => {
-      const { current: element } = ref;
-      const panel = element?.closest<HTMLElement>('[data-island-part=panel]');
-      if (!element || !panel || !report) return undefined;
-      const content = element.closest<HTMLElement>(
-        '[data-island-part=content]',
-      );
-      const header = panel.querySelector<HTMLElement>(
-        ':scope > [data-island-part=header]',
-      );
-      const isInHeader = header?.contains(element) ?? false;
-      // (In its header: a sliver's.)
-      if (isInHeader) setSliver?.(value);
-
-      // From its panel's top, as unscrolled.
-      const measure = () => {
-        const { top } = panel.getBoundingClientRect();
-        const end =
-          element.getBoundingClientRect().bottom -
-          top +
-          (content?.scrollTop ?? 0);
-        // Empty, in the content (its header alone): its bar as far from
-        // the stop's end as from the top (what shows in it, e.g. its
-        // buttons: not its box).
-        // (All its bars: e.g. a search field's below a title's.)
-        const bars = [
-          ...(header?.querySelectorAll<HTMLElement>(
-            ':scope > :not([data-island-part=grabber])',
-          ) ?? []),
-        ];
-        if (!isInHeader && element.offsetHeight === 0 && bars.length > 0) {
-          let contentTop = Number.POSITIVE_INFINITY;
-          let contentBottom = Number.NEGATIVE_INFINITY;
-          for (const part of bars.flatMap((bar) => [
-            ...bar.querySelectorAll('*'),
-          ])) {
-            const box = part.getBoundingClientRect();
-            if (box.height === 0) continue;
-            contentTop = Math.min(contentTop, box.top);
-            contentBottom = Math.max(contentBottom, box.bottom);
-          }
-          if (contentBottom > contentTop) {
-            report(
-              value,
-              Math.round(contentBottom - top + (contentTop - top)),
-              true,
-            );
-            return;
-          }
-        }
-        // Another group after it: the content margin below it.
-        const isFollowed =
-          element.offsetHeight > 0 &&
-          (element.nextElementSibling?.matches(
-            '[data-island-part=snap-group]',
-          ) ??
-            false);
-        const margin = isFollowed
-          ? Number.parseFloat(
-              getComputedStyle(element).getPropertyValue(
-                '--uikit-content-margin-block-end',
-              ),
-            ) || 16
-          : 0;
-        // (Pinned: in its header, empty, or not in its content.)
-        report(
-          value,
-          Math.round(end + margin),
-          isInHeader || !content || element.offsetHeight === 0,
-        );
-      };
-
-      measure();
-      const observer = new ResizeObserver(measure);
-      observer.observe(element);
-      observer.observe(panel);
-      // What precedes it: moving it, not resizing it.
-      for (const sibling of element.parentElement?.children ?? []) {
-        if (sibling === element) break;
-        observer.observe(sibling);
-      }
-      if (header) observer.observe(header);
-      if (content) observer.observe(content);
-
-      return () => {
-        observer.disconnect();
-        report(value, undefined);
-        if (isInHeader) setSliver?.(undefined);
-      };
-    }, [ref, report, setSliver, value]);
-
-    return (
-      <div
-        ref={ref}
-        data-island-part="snap-group"
-        {...props}
-        className={cn('uikit-island-snap-group', className)}
-      />
     );
   },
 );

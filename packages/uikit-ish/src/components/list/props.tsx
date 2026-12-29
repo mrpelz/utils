@@ -318,6 +318,16 @@ export type ListTextProps = PartProps<'span'> & {
   lines?: number;
 };
 
+export type ListDetailProps = PartProps<'span'> & {
+  /**
+   * Long (e.g. a revision, an address): wrapping anywhere, taking the room
+   * its row has left (as much as the row's content), its digits lined up,
+   * and selectable; not cut to one line.
+   * @default false
+   */
+  wrap?: boolean;
+};
+
 export type ListImageProps = PartProps<'span'> & {
   /**
    * The image's frame: a symbol's, or a rounded, circular or filling one.

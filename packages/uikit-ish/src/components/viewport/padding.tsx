@@ -457,6 +457,55 @@ export const usePushedAnchorSize = (): number => {
 };
 
 /**
+ * The room (px) something floating takes at an inline edge of its scope,
+ * from that edge (e.g. an island at a side, see Island): registered there
+ * as an anchor of that size (`useAnchorSize` for the edge, a padding there
+ * making room); none (`undefined`, or 0): not.
+ */
+export const useInlineRoom = (
+  ref: RefObject<HTMLElement | null>,
+  edge: 'inline-end' | 'inline-start' | undefined,
+): void => {
+  const store = useStore();
+
+  useLayoutEffect(() => {
+    const { current: element } = ref;
+    const parent = element?.parentElement;
+    if (!element || !parent || !edge) return undefined;
+    const entry: Entry = {
+      edge,
+      handle: undefined,
+      kind: 'anchor',
+      size: 0,
+    };
+    // From that edge of its parent (its room) to its far side (both moved
+    // alike, e.g. on a page sliding in: their difference).
+    const measure = () => {
+      const isRtl = getComputedStyle(element).direction === 'rtl';
+      const own = element.getBoundingClientRect();
+      const room = parent.getBoundingClientRect();
+      const isLeft = (edge === 'inline-start') !== isRtl;
+      const size = Math.max(
+        0,
+        Math.round(isLeft ? own.right - room.left : room.right - own.left),
+      );
+      if (size === entry.size) return;
+      entry.size = size;
+      store.notify();
+    };
+    measure();
+    const remove = store.add(entry);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    observer.observe(parent);
+    return () => {
+      observer.disconnect();
+      remove();
+    };
+  }, [edge, ref, store]);
+};
+
+/**
  * An open overscroll area's size (`size`, px; 0: closed), registered in its
  * scope at its edge (see above): the paddings there make room for it.
  */

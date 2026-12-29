@@ -24,6 +24,7 @@ import {
   cardSwitchRows,
   cardSymbolRows,
   cardTitleRows,
+  cardUseCardAnchorRows,
   cardUseCardOrientationRows,
   cardValueRows,
 } from './docs.js';
@@ -38,6 +39,21 @@ import {
 } from './props.js';
 
 /* eslint-disable unicorn/no-incorrect-template-string-interpolation -- JSX braces in a code sample, not interpolations */
+const useCardAnchorCode = `import { Card, Popover, useCardAnchor } from '@mrpelz/uikit-ish';
+
+// Inside the card: its popover beside the card, not its corner button.
+const Details = () => {
+  const card = useCardAnchor();
+  return (
+    <Popover.Root>
+      <Popover.Trigger render={<Card.CornerButton aria-label="Details" icon={…} />} />
+      <Popover.Portal>
+        <Popover.Positioner anchor={card}>…</Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+};`;
+
 const useCardOrientationCode = `import { Card, useCardOrientation } from '@mrpelz/uikit-ish';
 
 // Card.Slider (and so the slider cards) reads it itself: its
@@ -763,6 +779,35 @@ export const CardParts: FunctionComponent = () => (
     <OrientationPart />
     <h3>Returns</h3>
     <PropsTable rows={cardUseCardOrientationRows} />
+
+    <Heading
+      id="usecardanchor"
+      level={2}
+    >
+      <code>useCardAnchor</code>
+    </Heading>
+    <ul>
+      <li>
+        Its card’s element, read inside the card (in a component the card
+        renders).
+      </li>
+      <li>
+        Give it to a{' '}
+        <PartLink
+          component="popover"
+          part="Popover.Positioner"
+        />
+        ’s <code>anchor</code>: a popover opened from the card’s corner button
+        then belongs to the card, beside it, not to the small button. See{' '}
+        <a href={publicUrl('card/composition#details-in-a-popover')}>
+          Details in a popover
+        </a>
+        .
+      </li>
+    </ul>
+    <CodeView code={useCardAnchorCode} />
+    <h3>Returns</h3>
+    <PropsTable rows={cardUseCardAnchorRows} />
   </>
 );
 

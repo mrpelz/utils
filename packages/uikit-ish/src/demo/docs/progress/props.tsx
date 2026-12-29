@@ -73,6 +73,7 @@ export const propOptionsGuideRoot = {
   min: [undefined, 0, 20] as const,
   max: [undefined, 100, 200] as const,
   synchronized: [undefined, false, true] as const,
+  duration: [undefined, 1000] as const,
   format: [
     undefined,
     new MappedProp<Intl.NumberFormatOptions>(

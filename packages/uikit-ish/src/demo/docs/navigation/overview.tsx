@@ -294,6 +294,14 @@ export const NavigationOverview: FunctionComponent = () => (
         that while the pressed button still has focus.
       </li>
       <li>
+        Focus follows the pages. After a push, it moves to the new page’s title
+        (its large title, its bar’s title, or a heading), so a keyboard or a
+        screen reader goes on from there. After a pop, it goes back to what
+        opened the page that’s gone, or to the page’s title. It only moves while
+        focus is in the navigation or nowhere, never away from somewhere else,
+        such as a sidebar’s search field.
+      </li>
+      <li>
         Swiping back is a pointer gesture only, so a page that can be popped
         needs a back button, named for the page it returns to, as here.
       </li>

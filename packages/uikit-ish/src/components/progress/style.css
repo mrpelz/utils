@@ -217,7 +217,10 @@
     border-radius: 3px;
     anchor-name: --uikit-progress-fill;
     background-color: var(--uikit-progress-tint, var(--color-ui-system-blue));
-    transition: width 200ms;
+
+    /* (Given a duration (`duration`): each change that long, linearly.) */
+    transition: width var(--uikit-progress-duration, 200ms)
+      var(--uikit-progress-easing, ease);
 
     [data-indeterminate] > & {
       width: 30%;

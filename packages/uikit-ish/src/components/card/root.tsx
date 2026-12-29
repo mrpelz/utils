@@ -280,7 +280,10 @@ const Root = forwardRef<HTMLDivElement, CardRootProps>(
     const [editLayer, setEditLayer] = useState<HTMLElement | null>(null);
     // (Its title's id, for its parts named by it, see `Title`.)
     const [titleId, setTitleId] = useState<string | undefined>(undefined);
-    const card = useMemo(() => ({ setTitleId, titleId }), [titleId]);
+    const card = useMemo(
+      () => ({ root: ref, setTitleId, titleId }),
+      [ref, titleId],
+    );
     const blend = useMemo(
       () => ({ layer: blendLayer, setLayer: setBlendLayer }),
       [blendLayer],
@@ -455,7 +458,16 @@ const Title = forwardRef<HTMLSpanElement, CardTitleProps>(
  */
 const Value = forwardRef<HTMLSpanElement, CardValueProps>(
   (
-    { children, className, format, locale: ownLocale, render, value, ...props },
+    {
+      children,
+      className,
+      format,
+      locale: ownLocale,
+      outdated = false,
+      render,
+      value,
+      ...props
+    },
     ref,
   ) => {
     const locale = useLocale(ownLocale);
@@ -476,6 +488,7 @@ const Value = forwardRef<HTMLSpanElement, CardValueProps>(
           ),
         className: cn('uikit-card-value', className),
         'data-card-part': 'value',
+        'data-outdated': outdated ? '' : undefined,
       },
       ref,
       render,
@@ -551,6 +564,7 @@ const CornerButton = forwardRef<HTMLButtonElement, CardCornerButtonProps>(
     {
       className,
       corner,
+      fill = false,
       icon,
       mirrored,
       onClick,
@@ -587,6 +601,7 @@ const CornerButton = forwardRef<HTMLButtonElement, CardCornerButtonProps>(
         ref={ref}
         className={cn('uikit-card-corner-button', className)}
         corner={corner}
+        data-card-fill={fill ? '' : undefined}
         data-card-part="corner-button"
         icon={icon}
         mirrored={mirrored}

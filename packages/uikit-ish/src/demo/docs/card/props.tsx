@@ -71,6 +71,7 @@ export const getPropOptionsCornerButton = (addLog: AddLog) => ({
   'aria-label': ['Living Room details', undefined] as const,
   visible: [undefined, false] as const,
   whileEditing: [undefined, 'show', 'stay'] as const,
+  fill: [undefined, true] as const,
 });
 
 export const propOptionsSymbol = {
@@ -140,6 +141,7 @@ export const propOptionsValue = {
   format: formats,
   locale: [undefined, 'de-DE', 'fr-FR', 'ar-EG'] as const,
   children: [undefined, 'Locked', ' (set)'] as const,
+  outdated: [undefined, true] as const,
 };
 
 export const propOptionsSubtitle = {
@@ -237,6 +239,7 @@ export const propOptionsProgressBar = {
     '#1c3f94',
   ] as const,
   'aria-label': [undefined, 'Washer progress'] as const,
+  duration: [undefined, 1000] as const,
 };
 
 export const propOptionsProgressLabel = {

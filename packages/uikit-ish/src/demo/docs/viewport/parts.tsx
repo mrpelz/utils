@@ -3152,6 +3152,16 @@ export const ViewportParts: FunctionComponent = () => (
         />{' '}
         does).
       </li>
+      <li>
+        At an inline edge, it reads what floats at that side, such as a regular{' '}
+        <PartLink
+          component="island"
+          part="Island.Root"
+        />{' '}
+        placed there: the room it takes from that edge, including its distance
+        from it. A map or a picture beneath the island can keep clear of it that
+        way. A centered island, or one filling its room, takes none there.
+      </li>
     </ul>
     <UseAnchorSizePart />
     <h3>Arguments</h3>

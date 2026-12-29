@@ -1030,6 +1030,26 @@ export const PopoverComposition: FunctionComponent = () => (
         </PartLink>
         ).
       </li>
+      <li>
+        Keep the open state in the app, outside both, and pass it to whichever
+        is shown, as <code>open</code> and <code>onOpenChange</code>. Then
+        resizing the window while it’s open keeps it open, now as the other one.
+        Write the shared trigger, bar and content once, as components, and put
+        them into both.
+      </li>
+      <li>
+        In a card, anchor the popover to the whole card rather than its trigger
+        with{' '}
+        <PartLink
+          component="card"
+          part="useCardAnchor"
+        />
+        , passed as the positioner’s <code>anchor</code> (see{' '}
+        <a href={publicUrl('card/composition#details-in-a-popover')}>
+          Details in a popover
+        </a>
+        ).
+      </li>
       <li>Resize the window, or choose the presentation.</li>
       <li>
         <strong>Library:</strong> the{' '}

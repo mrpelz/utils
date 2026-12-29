@@ -100,6 +100,7 @@ const Root = forwardRef<HTMLDivElement, ProgressRootProps>(
   (
     {
       className,
+      duration,
       locale,
       style,
       synchronized = true,
@@ -121,9 +122,18 @@ const Root = forwardRef<HTMLDivElement, ProgressRootProps>(
         <BaseProgress.Root
           ref={ref}
           locale={useLocale(locale)}
-          style={withStyle({ '--uikit-progress-tint': tint }, style)}
           tabIndex={tabIndex ?? (isMomentary ? 0 : undefined)}
           value={value}
+          style={withStyle(
+            {
+              '--uikit-progress-duration':
+                duration === undefined ? undefined : `${String(duration)}ms`,
+              '--uikit-progress-easing':
+                duration === undefined ? undefined : 'linear',
+              '--uikit-progress-tint': tint,
+            },
+            style,
+          )}
           {...props}
           className={cn('uikit-progress-root', className)}
           data-progress-part="root"

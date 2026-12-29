@@ -3,6 +3,12 @@ import type { ReactNode } from 'react';
 
 export type ProgressRootProps = Omit<BaseProgress.Root.Props, 'ref'> & {
   /**
+   * How long each change of its value takes (ms), moving steadily
+   * (linearly): e.g. 1000 for a value set each second, so it never stops
+   * in between. Left out, a short eased move.
+   */
+  duration?: number;
+  /**
    * Indeterminate (`value` null), its fill sliding in sync with every other
    * indeterminate bar's on the page (wherever each is along, whenever it
    * started), or on its own.

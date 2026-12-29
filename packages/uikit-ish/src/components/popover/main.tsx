@@ -22,6 +22,7 @@ import {
   useGlassScheme,
 } from '../glass/main.js';
 import { ColorSchemeScope, useSettingsPortalProps } from '../settings/main.js';
+import { SnapGroupHostContext } from '../sheet/snap-group.js';
 import {
   cn,
   positionerSide,
@@ -333,7 +334,11 @@ const Popup = forwardRef<
       <ViewportScopeContext.Provider value={scope}>
         <ViewportInsetContext.Provider value>
           <ColorSchemeScope colorScheme={scheme}>
-            {children as ReactNode}
+            {/* (A snap group in it: no sheet's or island's, even opened
+                from one.) */}
+            <SnapGroupHostContext.Provider value={undefined}>
+              {children as ReactNode}
+            </SnapGroupHostContext.Provider>
           </ColorSchemeScope>
         </ViewportInsetContext.Provider>
       </ViewportScopeContext.Provider>

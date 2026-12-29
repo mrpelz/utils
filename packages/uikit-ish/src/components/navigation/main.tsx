@@ -12,6 +12,7 @@ import {
   MouseEvent,
   PointerEvent,
   ReactElement,
+  RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -19,7 +20,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 
+import { useLayoutElement } from '../layout/main.js';
 import {
   cn,
   reducedMotionOf,
@@ -164,6 +167,97 @@ const NavigationContext = createContext<{
 }>({});
 
 /**
+ * Where focus goes in a page shown (see `useFocusFollowing`): its title (a
+ * large title, its bar's, or a heading), focusable by script if it isn't
+ * otherwise; none, its frame itself.
+ */
+const titleOf = (frame: HTMLElement): HTMLElement => {
+  const title =
+    frame.querySelector<HTMLElement>(
+      '.uikit-header-large-title, .uikit-toolbar-title, h1, h2, [role=heading]',
+    ) ?? frame;
+  if (!title.hasAttribute('tabindex') && title.tabIndex < 0) {
+    title.tabIndex = -1;
+  }
+  return title;
+};
+
+/**
+ * Focus following its pages, at rest (only while it's in the navigation,
+ * or nowhere: not taken from elsewhere, e.g. a sidebar's field): pushed,
+ * to the new page's title (see `titleOf`), so a keyboard or a screen
+ * reader goes on from there; popped, back to what opened the page gone
+ * (the element focused or pressed in it as it was pushed), else to the
+ * page's title.
+ */
+const useFocusFollowing = (root: RefObject<HTMLDivElement | null>) => {
+  // What opened each page (by its key), and what was pressed last.
+  const openers = useRef(new Map<string, Element>());
+  const pressed = useRef<Element | null>(null);
+  useEffect(() => {
+    const { current: element } = root;
+    if (!element) return undefined;
+    const press = (event: Event) => {
+      pressed.current =
+        event.target instanceof Element
+          ? (event.target.closest('button, a, [tabindex]') ?? event.target)
+          : null;
+    };
+    element.addEventListener('click', press, { capture: true });
+    return () => element.removeEventListener('click', press, true);
+  }, [root]);
+
+  return useCallback(
+    (
+      last: readonly string[],
+      keys: readonly string[],
+      reason: NavigationTransitionCompleteDetails['reason'],
+    ) => {
+      const { current: element } = root;
+      if (!element || reason === 'cancel') return;
+      if (reason === 'push') {
+        const opener =
+          document.activeElement !== document.body &&
+          element.contains(document.activeElement)
+            ? document.activeElement
+            : pressed.current;
+        for (const key of keys.slice(last.length)) {
+          if (opener) openers.current.set(key, opener);
+        }
+      }
+      const active = document.activeElement;
+      if (active && active !== document.body && !element.contains(active)) {
+        return;
+      }
+      const top = keys.at(-1);
+      const frame = [
+        ...element.querySelectorAll<HTMLElement>(
+          ':scope [data-navigation-part=page]',
+        ),
+      ].find(
+        (each) =>
+          each.dataset.navigationKey === top &&
+          each.closest('[data-navigation-part=root]') === element,
+      );
+      if (!frame) return;
+      let target: HTMLElement = titleOf(frame);
+      if (reason === 'pop') {
+        const gone = last.slice(keys.length);
+        const opener = gone[0] ? openers.current.get(gone[0]) : undefined;
+        if (opener instanceof HTMLElement && frame.contains(opener)) {
+          target = opener;
+        }
+      }
+      for (const key of last) {
+        if (!keys.includes(key)) openers.current.delete(key);
+      }
+      target.focus({ preventScroll: true });
+    },
+    [root],
+  );
+};
+
+/**
  * A navigation: its stack's state (see above), its parts in it (its
  * `Stack`, a `SwipeArea`, a bar that stays).
  */
@@ -297,6 +391,7 @@ const Root = forwardRef<HTMLDivElement, NavigationRootProps>(
     });
     const restedKeys = useRef(keys);
     const toldRests = useRef(rests);
+    const followFocus = useFocusFollowing(ref);
     useEffect(() => {
       if (rests === toldRests.current || transition) return;
       toldRests.current = rests;
@@ -307,6 +402,7 @@ const Root = forwardRef<HTMLDivElement, NavigationRootProps>(
       else if (isPrefix(last, keys)) reason = 'push';
       else if (isPrefix(keys, last)) reason = 'pop';
       latestCallbacks.current.onTransitionComplete?.(keys, { reason });
+      followFocus(last, keys, reason);
       // (On its rests alone; its keys, its transition as they are then.)
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [rests, transition]);
@@ -939,21 +1035,32 @@ const Stack = forwardRef<HTMLDivElement, NavigationStackProps>(
  * Where a swipe back starts (touch, or a mouse): a strip at the leading
  * edge (`width`, 20px), over the pages, while there's a page to go back to
  * (and an `onBack`); in its `Root`. Without one, pages aren't swiped back.
+ * Beside a floating column (a `Layout`'s, e.g. a floating sidebar), next
+ * to it; `edge` `screen`, at the screen's edge, over that column (in its
+ * layout, above its columns; shown only while one floats open there).
  * Its swipes are its own: nothing scrolls meanwhile (`touch-action`), and
  * a sheet around it isn't swiped along (Base UI's swipe ignore).
  */
 const SwipeArea = forwardRef<HTMLDivElement, NavigationSwipeAreaProps>(
-  ({ className, style, width = 20, ...props }, forwardedRef) => {
+  (
+    { className, edge = 'column', style, width = 20, ...props },
+    forwardedRef,
+  ) => {
     const ref = useForwardedRef(forwardedRef);
     const { swipe } = useContext(NavigationContext);
+    // (At the screen's edge: in its layout; outside one, beside the column
+    // as any.)
+    const layoutElement = useLayoutElement();
+    const layout = edge === 'screen' ? layoutElement : null;
     // (Its touch its own, held or slow too: see `useHeldTouch`.)
     useHeldTouch(ref, swipe !== undefined);
     if (!swipe) return null;
 
-    return (
+    const strip = (
       <div
         ref={ref}
         data-base-ui-swipe-ignore=""
+        data-edge={layout ? 'screen' : 'column'}
         data-navigation-part="swipe-area"
         style={withStyle(
           { '--uikit-navigation-swipe-area-width': `${String(width)}px` },
@@ -964,6 +1071,8 @@ const SwipeArea = forwardRef<HTMLDivElement, NavigationSwipeAreaProps>(
         className={cn('uikit-navigation-swipe-area', className)}
       />
     );
+
+    return layout ? createPortal(strip, layout) : strip;
   },
 );
 

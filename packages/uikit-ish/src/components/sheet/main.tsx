@@ -54,6 +54,7 @@ import type {
   SheetTriggerProps,
 } from './props.js';
 import { stopsOf, useContentScrolled, useGroupStops, useSnap } from './snap.js';
+import { isFollowedOf, SnapGroup, SnapGroupHostContext } from './snap-group.js';
 
 export type {
   SheetContentProps,
@@ -65,6 +66,7 @@ export type {
   SheetRegular,
   SheetRootProps,
   SheetSnapGroupProps,
+  SnapGroupProps,
   SheetSwipeDirection,
   SheetTriggerProps,
 } from './props.js';
@@ -191,6 +193,128 @@ const snapDetails = (event: Event) => {
 };
 
 /**
+ * A stop of the sheet's (see `Root`): swiped up, the sheet reveals its
+ * content group by group, snapping to show everything up to a group's end
+ * (its header too, and clear of the bottom safe area inset), measured live.
+ * Groups follow one another in its content; the last holds the rest (its
+ * end beyond the sheet's height: the whole sheet).
+ */
+const SheetSnapGroup = forwardRef<HTMLDivElement, SheetSnapGroupProps>(
+  ({ className, value, ...props }, forwardedRef) => {
+    const ref = useForwardedRef(forwardedRef);
+    // (Its report alone: stable, unlike the stops it changes.)
+    const report = useContext(SnapContext)?.report;
+
+    useLayoutEffect(() => {
+      const { current: element } = ref;
+      const popup = element?.closest<HTMLElement>('[data-sheet-part=popup]');
+      if (!element || !popup || !report) return undefined;
+      const content = element.closest<HTMLElement>('[data-sheet-part=content]');
+      const panel = element.closest<HTMLElement>('[data-sheet-part=panel]');
+
+      // From the sheet's top (its panel's, snapping; else the popup's, the
+      // panel no box of its own), as unscrolled (both moved alike: opening,
+      // snapped), and the bottom inset it keeps clear of (a large sheet's,
+      // to the screen's edge; a floating one's, medium or a card, none: the
+      // home indicator over its bottom margin, see style.css).
+      const measure = () => {
+        const origin =
+          panel && getComputedStyle(panel).display !== 'contents'
+            ? panel
+            : popup;
+        const isFloating =
+          popup.dataset.card === '' ||
+          (popup.dataset.detent === 'medium' && popup.dataset.compact === '');
+        const inset = isFloating
+          ? 0
+          : Number.parseFloat(
+              getComputedStyle(popup).getPropertyValue(
+                '--uikit-sheet-inset-bottom',
+              ),
+            ) || 0;
+        const end =
+          element.getBoundingClientRect().bottom -
+          origin.getBoundingClientRect().top +
+          (content?.scrollTop ?? 0);
+        // Anything after it (another group, a list): the content margin
+        // below it, as at a content's end (the last's its own, e.g. a
+        // padding's). (Empty, e.g. a stop showing only the header: none.)
+        const isFollowed = isFollowedOf(element);
+        const margin = isFollowed
+          ? Number.parseFloat(
+              getComputedStyle(element).getPropertyValue(
+                '--uikit-content-margin-block-end',
+              ),
+            ) || 16
+          : 0;
+        // Empty (its header alone): its bars (all of them, e.g. a search
+        // field's below its title's) as far from the stop's end as from the
+        // sheet's top, centered in it.
+        const bars = popup.querySelectorAll<HTMLElement>(
+          ':scope [data-sheet-part=header] > :not([data-sheet-part=grabber])',
+        );
+        if (element.offsetHeight === 0 && bars.length > 0) {
+          const { top } = origin.getBoundingClientRect();
+          // (What shows in them, e.g. their buttons: not their boxes, which
+          // may reach further.)
+          let contentTop = Number.POSITIVE_INFINITY;
+          let contentBottom = Number.NEGATIVE_INFINITY;
+          for (const part of [...bars].flatMap((bar) => [
+            ...bar.querySelectorAll('*'),
+          ])) {
+            const box = part.getBoundingClientRect();
+            if (box.height === 0) continue;
+            contentTop = Math.min(contentTop, box.top);
+            contentBottom = Math.max(contentBottom, box.bottom);
+          }
+          if (contentBottom > contentTop) {
+            report(
+              value,
+              Math.round(contentBottom - top + (contentTop - top) + inset),
+              true,
+            );
+            return;
+          }
+        }
+        // (Pinned: empty, its header alone, or not in its content: not
+        // scrolled out with it, see `SnapContextValue` `stops`.)
+        report(
+          value,
+          Math.round(end + inset + margin),
+          !content || element.offsetHeight === 0,
+        );
+      };
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(element);
+      observer.observe(popup);
+      if (panel) observer.observe(panel);
+      // What precedes it (e.g. a padding as its header's measured, groups
+      // before it): moving it, not resizing it.
+      for (const sibling of element.parentElement?.children ?? []) {
+        if (sibling === element) break;
+        observer.observe(sibling);
+      }
+      if (content) observer.observe(content);
+
+      return () => {
+        observer.disconnect();
+        report(value, undefined);
+      };
+    }, [ref, report, value]);
+
+    return (
+      <div
+        ref={ref}
+        data-sheet-part="snap-group"
+        {...props}
+        className={cn('uikit-sheet-snap-group', className)}
+      />
+    );
+  },
+);
+
+/**
  * Base UI's `Drawer.Root`, its `swipeDirection` also `none`: its popup
  * then ignored by its swipes (Base UI's swipe ignore, see `Popup`). With
  * snap groups in it (see `SnapGroup`) and no `snapPoints` of the app's, it
@@ -268,45 +392,47 @@ const Root = <Payload,>({
 
   return (
     <SnapContext.Provider value={snap}>
-      <NoSwipeContext.Provider value={swipeDirection === 'none'}>
-        <BaseDrawer.Root
-          actionsRef={actions}
-          swipeDirection={
-            swipeDirection === 'none' ? undefined : swipeDirection
-          }
-          onOpenChange={(isOpen, details) => {
-            onOpenChange?.(isOpen, details);
-            if (!isOpen || details.isCanceled) return;
-            // Opened by a trigger linking into a stop (its `snapPoint`):
-            // there; else at its default (again).
-            const { event, trigger } = details;
-            const source =
-              trigger ??
-              (event?.target instanceof Element ? event.target : undefined);
-            const linked = source?.closest<HTMLElement>(
-              '[data-sheet-snap-point]',
-            )?.dataset.sheetSnapPoint;
-            if (linked !== undefined && snapPoint !== undefined) {
-              onSnapPointChange?.(
-                linked,
-                snapDetails(event ?? new Event('open')),
-              );
+      <SnapGroupHostContext.Provider value={SheetSnapGroup}>
+        <NoSwipeContext.Provider value={swipeDirection === 'none'}>
+          <BaseDrawer.Root
+            actionsRef={actions}
+            swipeDirection={
+              swipeDirection === 'none' ? undefined : swipeDirection
             }
-            setOwn(linked ?? defaultSnapPoint);
-          }}
-          // (Base UI's snap points, the app's; with groups, none: the
-          // library's own.)
-          {...(isNamed
-            ? {}
-            : {
-                defaultSnapPoint,
-                onSnapPointChange,
-                snapPoints,
-                ...(snapPoint !== undefined && { snapPoint }),
-              })}
-          {...props}
-        />
-      </NoSwipeContext.Provider>
+            onOpenChange={(isOpen, details) => {
+              onOpenChange?.(isOpen, details);
+              if (!isOpen || details.isCanceled) return;
+              // Opened by a trigger linking into a stop (its `snapPoint`):
+              // there; else at its default (again).
+              const { event, trigger } = details;
+              const source =
+                trigger ??
+                (event?.target instanceof Element ? event.target : undefined);
+              const linked = source?.closest<HTMLElement>(
+                '[data-sheet-snap-point]',
+              )?.dataset.sheetSnapPoint;
+              if (linked !== undefined && snapPoint !== undefined) {
+                onSnapPointChange?.(
+                  linked,
+                  snapDetails(event ?? new Event('open')),
+                );
+              }
+              setOwn(linked ?? defaultSnapPoint);
+            }}
+            // (Base UI's snap points, the app's; with groups, none: the
+            // library's own.)
+            {...(isNamed
+              ? {}
+              : {
+                  defaultSnapPoint,
+                  onSnapPointChange,
+                  snapPoints,
+                  ...(snapPoint !== undefined && { snapPoint }),
+                })}
+            {...props}
+          />
+        </NoSwipeContext.Provider>
+      </SnapGroupHostContext.Provider>
     </SnapContext.Provider>
   );
 };
@@ -818,133 +944,6 @@ const Trigger = forwardRef<HTMLButtonElement, SheetTriggerProps>(
       {...props}
     />
   ),
-);
-
-/**
- * A stop of the sheet's (see `Root`): swiped up, the sheet reveals its
- * content group by group, snapping to show everything up to a group's end
- * (its header too, and clear of the bottom safe area inset), measured live.
- * Groups follow one another in its content; the last holds the rest (its
- * end beyond the sheet's height: the whole sheet).
- */
-const SnapGroup = forwardRef<HTMLDivElement, SheetSnapGroupProps>(
-  ({ className, value, ...props }, forwardedRef) => {
-    const ref = useForwardedRef(forwardedRef);
-    // (Its report alone: stable, unlike the stops it changes.)
-    const report = useContext(SnapContext)?.report;
-
-    useLayoutEffect(() => {
-      const { current: element } = ref;
-      const popup = element?.closest<HTMLElement>('[data-sheet-part=popup]');
-      if (!element || !popup || !report) return undefined;
-      const content = element.closest<HTMLElement>('[data-sheet-part=content]');
-      const panel = element.closest<HTMLElement>('[data-sheet-part=panel]');
-
-      // From the sheet's top (its panel's, snapping; else the popup's, the
-      // panel no box of its own), as unscrolled (both moved alike: opening,
-      // snapped), and the bottom inset it keeps clear of (a large sheet's,
-      // to the screen's edge; a floating one's, medium or a card, none: the
-      // home indicator over its bottom margin, see style.css).
-      const measure = () => {
-        const origin =
-          panel && getComputedStyle(panel).display !== 'contents'
-            ? panel
-            : popup;
-        const isFloating =
-          popup.dataset.card === '' ||
-          (popup.dataset.detent === 'medium' && popup.dataset.compact === '');
-        const inset = isFloating
-          ? 0
-          : Number.parseFloat(
-              getComputedStyle(popup).getPropertyValue(
-                '--uikit-sheet-inset-bottom',
-              ),
-            ) || 0;
-        const end =
-          element.getBoundingClientRect().bottom -
-          origin.getBoundingClientRect().top +
-          (content?.scrollTop ?? 0);
-        // Another group after it: the content margin below it, as at a
-        // content's end (the last's its own, e.g. a padding's).
-        // (Empty, e.g. a stop showing only the header: none.)
-        const isFollowed =
-          element.offsetHeight > 0 &&
-          (element.nextElementSibling?.matches(
-            '[data-sheet-part=snap-group]',
-          ) ??
-            false);
-        const margin = isFollowed
-          ? Number.parseFloat(
-              getComputedStyle(element).getPropertyValue(
-                '--uikit-content-margin-block-end',
-              ),
-            ) || 16
-          : 0;
-        // Empty (its header alone): its bars (all of them, e.g. a search
-        // field's below its title's) as far from the stop's end as from the
-        // sheet's top, centered in it.
-        const bars = popup.querySelectorAll<HTMLElement>(
-          ':scope [data-sheet-part=header] > :not([data-sheet-part=grabber])',
-        );
-        if (element.offsetHeight === 0 && bars.length > 0) {
-          const { top } = origin.getBoundingClientRect();
-          // (What shows in them, e.g. their buttons: not their boxes, which
-          // may reach further.)
-          let contentTop = Number.POSITIVE_INFINITY;
-          let contentBottom = Number.NEGATIVE_INFINITY;
-          for (const part of [...bars].flatMap((bar) => [
-            ...bar.querySelectorAll('*'),
-          ])) {
-            const box = part.getBoundingClientRect();
-            if (box.height === 0) continue;
-            contentTop = Math.min(contentTop, box.top);
-            contentBottom = Math.max(contentBottom, box.bottom);
-          }
-          if (contentBottom > contentTop) {
-            report(
-              value,
-              Math.round(contentBottom - top + (contentTop - top) + inset),
-              true,
-            );
-            return;
-          }
-        }
-        // (Pinned: empty, its header alone, or not in its content: not
-        // scrolled out with it, see `SnapContextValue` `stops`.)
-        report(
-          value,
-          Math.round(end + inset + margin),
-          !content || element.offsetHeight === 0,
-        );
-      };
-      measure();
-      const observer = new ResizeObserver(measure);
-      observer.observe(element);
-      observer.observe(popup);
-      if (panel) observer.observe(panel);
-      // What precedes it (e.g. a padding as its header's measured, groups
-      // before it): moving it, not resizing it.
-      for (const sibling of element.parentElement?.children ?? []) {
-        if (sibling === element) break;
-        observer.observe(sibling);
-      }
-      if (content) observer.observe(content);
-
-      return () => {
-        observer.disconnect();
-        report(value, undefined);
-      };
-    }, [ref, report, value]);
-
-    return (
-      <div
-        ref={ref}
-        data-sheet-part="snap-group"
-        {...props}
-        className={cn('uikit-sheet-snap-group', className)}
-      />
-    );
-  },
 );
 
 /**

@@ -2,17 +2,21 @@ import { Fragment, FunctionComponent, useMemo, useState } from 'react';
 
 import {
   Button,
+  Card,
   cardSizes,
   forwardClick,
   Grid,
+  gridIcons,
   Header,
   List,
   Navigation,
   Page,
+  Popover,
   Stack,
   Switch,
   Symbol,
   Toolbar,
+  useCardAnchor,
   Viewport,
 } from '../../../components/index.js';
 import { CodeView } from '../../tooling/frame/code-view.js';
@@ -30,7 +34,7 @@ import {
   PartLink,
   type Section,
 } from '../../tooling/guide/sections.js';
-import { sfChevronBackward } from '../../tooling/icons.js';
+import { sfChevronBackward, sfThermometerMedium } from '../../tooling/icons.js';
 import { publicUrl } from '../../tooling/public-url.js';
 import { partPropMaps } from '../part-options.js';
 import {
@@ -446,6 +450,34 @@ const rowsCode = `// A room's summary in rows (ControlCards' List, its Card.Rows
     <Card.CloseButton aria-label="Close" />
   </ControlCards.List>
 </Grid.Item>`;
+
+const detailsCode = `// Details in a popover: the card's corner button, pressed anywhere on the
+// card (\`fill\`), opens it; the popover belongs to the card, beside it
+// (\`useCardAnchor\`, inside the card), not to the button. An old value dimmed.
+const Details = () => {
+  const card = useCardAnchor();
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        render={<Card.CornerButton aria-label="Details" fill icon={gridIcons.drillIn} />}
+      />
+      <Popover.Portal>
+        <Popover.Positioner anchor={card}>
+          <Popover.Popup>
+            <Popover.Arrow />
+            <Popover.Body>…</Popover.Body>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+};
+
+<Card.Root>
+  <Details />
+  <Card.Title>Garage</Card.Title>
+  <Card.Value format={celsius} outdated value={8.5} />
+</Card.Root>`;
 
 const aloneCode = `// No grid: as large as its box, never in edit mode, its parts laid out
 // by that size. A lamp, its switch toggled by a press anywhere on it.
@@ -945,6 +977,185 @@ const AloneView: FunctionComponent = () => {
   );
 };
 
+/** Degrees Celsius, to a tenth. */
+const celsius: Intl.NumberFormatOptions = {
+  maximumFractionDigits: 1,
+  style: 'unit',
+  unit: 'celsius',
+};
+
+/** A card's details in a popover (see `detailsCode`). */
+const DetailsPopover: FunctionComponent<{
+  addLog: (entry: string) => void;
+  parts: PartProps;
+}> = ({ addLog, parts }) => {
+  const card = useCardAnchor();
+  return (
+    <Popover.Root
+      {...parts['Popover.Root']}
+      onOpenChange={(isOpen: boolean) => addLog(`details: ${String(isOpen)}`)}
+    >
+      <Popover.Trigger
+        {...parts['Popover.Trigger']}
+        render={
+          <Card.CornerButton
+            fill
+            aria-label="Garage details"
+            icon={gridIcons.drillIn}
+            {...parts['Card.CornerButton']}
+          />
+        }
+      />
+      <Popover.Portal {...parts['Popover.Portal']}>
+        <Popover.Positioner
+          {...parts['Popover.Positioner']}
+          anchor={card}
+        >
+          <Popover.Popup {...parts['Popover.Popup']}>
+            <Popover.Arrow {...parts['Popover.Arrow']} />
+            <Popover.Body {...parts['Popover.Body']}>
+              <List.Root {...parts['List.Root']}>
+                <List.Section {...parts['List.Section']}>
+                  <List.Group {...parts['List.Group']}>
+                    <List.Item {...parts['List.Item']}>
+                      <List.Content {...parts['List.Content']}>
+                        <List.Title {...parts['List.Title']}>
+                          Last seen
+                        </List.Title>
+                      </List.Content>
+                      <List.Trailing {...parts['List.Trailing']}>
+                        <List.Detail {...parts['List.Detail']}>
+                          2 hours ago
+                        </List.Detail>
+                      </List.Trailing>
+                    </List.Item>
+                    <List.Item {...parts['List.Item']}>
+                      <List.Content {...parts['List.Content']}>
+                        <List.Title {...parts['List.Title']}>
+                          Firmware
+                        </List.Title>
+                      </List.Content>
+                      <List.Trailing {...parts['List.Trailing']}>
+                        <List.Detail
+                          wrap
+                          {...parts['List.Detail']}
+                        >
+                          9f86d081884c7d659a2feaa0c55ad015
+                        </List.Detail>
+                      </List.Trailing>
+                    </List.Item>
+                  </List.Group>
+                </List.Section>
+              </List.Root>
+            </Popover.Body>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+};
+
+/**
+ * A card's details in a popover: opened by a press anywhere on the card
+ * (its corner button's `fill`), beside the card (`useCardAnchor`); its
+ * value out of date.
+ */
+const DetailsView: FunctionComponent = () => {
+  const id = 'card-composition-details';
+  const [log, addLog] = useLog();
+  const [partControls, partProps, partState] = usePartControls(
+    useMemo(
+      () =>
+        partPropMaps(
+          {
+            'Card.CornerButton': ['fill', 'icon'],
+            'Card.Root': [],
+            'Card.Symbol': [],
+            'Card.Title': [],
+            'Card.Value': ['format', 'outdated', 'value'],
+            'List.Content': [],
+            'List.Detail': ['wrap'],
+            'List.Group': [],
+            'List.Item': [],
+            'List.Root': [],
+            'List.Section': [],
+            'List.Title': [],
+            'List.Trailing': [],
+            'Page.Root': [],
+            'Popover.Arrow': [],
+            'Popover.Body': [],
+            'Popover.Popup': [],
+            'Popover.Portal': [],
+            'Popover.Positioner': ['anchor'],
+            'Popover.Root': ['onOpenChange'],
+            'Popover.Trigger': ['render'],
+            Symbol: ['box', 'icon'],
+            'Viewport.Content': [],
+          },
+          addLog,
+        ),
+      [addLog],
+    ),
+    { provided: useProvidedState(id) },
+  );
+  const parts: PartProps = partProps;
+  const [presentationControl, presentation, presentationState] =
+    usePresentation(id, false, 'tablet');
+
+  return (
+    <Component
+      isInline
+      controls={[presentationControl, partControls]}
+      id={id}
+      log={log}
+      stage={presentation}
+      state={[partState, presentationState]}
+      title="Details in a popover"
+    >
+      <Viewport.Background>
+        <div
+          aria-hidden="true"
+          className="demo-picture"
+        />
+      </Viewport.Background>
+      <Viewport.Content {...partProps['Viewport.Content']}>
+        <Page.Root
+          {...partProps['Page.Root']}
+          className={['card-demo-page', partProps['Page.Root']?.className]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          <Viewport.Padding edge="block-start" />
+          <div className="card-demo-content card-demo-alone">
+            <div>
+              <Card.Root {...parts['Card.Root']}>
+                <DetailsPopover
+                  addLog={addLog}
+                  parts={parts}
+                />
+                <Card.Symbol {...parts['Card.Symbol']}>
+                  <Symbol
+                    box="square"
+                    icon={sfThermometerMedium}
+                    {...parts.Symbol}
+                  />
+                </Card.Symbol>
+                <Card.Title {...parts['Card.Title']}>Garage</Card.Title>
+                <Card.Value
+                  outdated
+                  format={celsius}
+                  value={8.5}
+                  {...parts['Card.Value']}
+                />
+              </Card.Root>
+            </div>
+          </div>
+        </Page.Root>
+      </Viewport.Content>
+    </Component>
+  );
+};
+
 /** The page's sections (its headings' ids), listed at its top. */
 const sections: readonly Section[] = [
   ['expanding-in-place', 'Expanding in place'],
@@ -954,6 +1165,7 @@ const sections: readonly Section[] = [
   ['building-for-changing-sizes', 'Building for changing sizes'],
   ['building-blocks-together', 'Building blocks together'],
   ['on-its-own', 'On its own'],
+  ['details-in-a-popover', 'Details in a popover'],
 ];
 
 /** `/card/composition`: the kinds of cards, each as an app writes it. */
@@ -1413,6 +1625,50 @@ export const CardComposition: FunctionComponent = () => (
     </ul>
     <CodeView code={aloneCode} />
     <AloneView />
+
+    <Heading
+      id="details-in-a-popover"
+      level={2}
+    >
+      Details in a popover
+    </Heading>
+    <ul>
+      <li>
+        A press anywhere on the card opens its details: its corner button fills
+        the card (<code>fill</code>), and the card’s other controls would still
+        take their own presses.
+      </li>
+      <li>
+        The popover belongs to the card, not to the small button in its corner.
+        Inside the card, <PartLink part="useCardAnchor" /> gives the card’s
+        element for the{' '}
+        <PartLink
+          component="popover"
+          part="Popover.Positioner"
+        />
+        ’s <code>anchor</code>.
+      </li>
+      <li>
+        The value is out of date (<code>outdated</code>), so it’s dimmer than a
+        value measured just now. Its long firmware revision wraps in the popover
+        (a{' '}
+        <PartLink
+          component="list"
+          part="List.Detail"
+        />{' '}
+        with <code>wrap</code>) and can be selected.
+      </li>
+      <li>
+        <strong>Library:</strong> the corner button’s <code>fill</code>, the
+        value’s <code>outdated</code>, <code>useCardAnchor</code>, and the
+        detail’s <code>wrap</code>.
+      </li>
+      <li>
+        <strong>Demo:</strong> the popover’s content and when it opens.
+      </li>
+    </ul>
+    <CodeView code={detailsCode} />
+    <DetailsView />
   </>
 );
 
@@ -1425,4 +1681,5 @@ export const cardCompositionDemos = [
   SizeView,
   MixedView,
   AloneView,
+  DetailsView,
 ];

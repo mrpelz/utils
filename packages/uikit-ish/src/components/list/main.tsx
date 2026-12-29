@@ -54,6 +54,7 @@ import type {
   ListButtonProps,
   ListCollapsiblePanelProps,
   ListCollapsibleRootProps,
+  ListDetailProps,
   ListDropGroupProps,
   ListDropTargetProps,
   ListEditButtonProps,
@@ -95,6 +96,7 @@ export type {
   ListDropTargetProps,
   ListGroupProps,
   ListHeaderProps,
+  ListDetailProps,
   ListImageProps,
   ListIndexItemProps,
   ListIndexProps,
@@ -310,9 +312,31 @@ const StyledSection = forwardRef<
 );
 
 /** A section: an optional `Header`, a `Group` or `Block`, a `Footer`. */
+// A section out of view not rendered (see style.css), once it's been
+// measured (its size remembered, `contain-intrinsic-block-size: auto`):
+// marked by one observer for all, at its first observation (sizes are
+// remembered as they're observed), then not observed anymore.
+let sectionObserver: ResizeObserver | undefined;
+const measureSection = (element: HTMLElement) => {
+  sectionObserver ??= new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      if (!(target instanceof HTMLElement)) continue;
+      target.dataset.listMeasured = '';
+      sectionObserver?.unobserve(target);
+    }
+  });
+  sectionObserver.observe(element);
+  return () => sectionObserver?.unobserve(element);
+};
+
 const Section = forwardRef<HTMLElement, ListSectionProps>(
-  ({ editing, ...props }, ref) => {
+  ({ editing, ...props }, forwardedRef) => {
     const inherited = useContext(EditingContext);
+    const ref = useForwardedRef<HTMLElement>(forwardedRef);
+    useLayoutEffect(() => {
+      const { current: element } = ref;
+      return element ? measureSection(element) : undefined;
+    }, [ref]);
 
     return (
       <EditingContext.Provider value={editing ?? inherited}>
@@ -2367,13 +2391,14 @@ const Supertitle = forwardRef<HTMLElement, PartProps<'span'>>(
     }),
 );
 
-// A detail (trailing text).
-const Detail = forwardRef<HTMLElement, PartProps<'span'>>(
-  ({ className, render, ...props }, ref) =>
+// A detail (trailing text); long, wrapping (`wrap`).
+const Detail = forwardRef<HTMLElement, ListDetailProps>(
+  ({ className, render, wrap = false, ...props }, ref) =>
     useRender({
       defaultTagName: 'span',
       props: {
         'data-list-part': 'detail',
+        'data-wrap': wrap ? '' : undefined,
         className: cn('uikit-list-detail', className),
         ...props,
       },

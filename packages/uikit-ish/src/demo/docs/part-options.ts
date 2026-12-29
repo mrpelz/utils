@@ -541,7 +541,10 @@ export const partOptions: Record<string, PartOptions> = {
   'List.CollapsibleRoot': getPropOptionsListCollapsibleRootList,
   'List.CollapsibleTrigger': getPropOptionsListCollapsibleTriggerList,
   'List.Content': commonPropOptions,
-  'List.Detail': commonPropOptions,
+  'List.Detail': {
+    ...commonPropOptions,
+    wrap: [undefined, true] as const,
+  },
   'List.Disclosure': commonPropOptions,
   'List.DrillIn': commonPropOptions,
   'List.EditButton': getPropOptionsEditButtonList,

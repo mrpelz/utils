@@ -105,6 +105,18 @@ export const cardCornerButtonRows: readonly PropRow[] = [
     'In edit mode: hidden then (hide), shown only then (show, for example a button opening the card’s settings), or shown either way (stay). Shown in edit mode, it sits over the card’s veil in the color of the grid’s own buttons. A tap on it is its own, and a drag from it moves the card.',
   ],
   [
+    'fill',
+    'boolean',
+    code('false'),
+    <>
+      Whether a press anywhere on the card presses it, for example a button
+      opening the card’s details. The card’s other controls (a{' '}
+      <PartLink part="Card.Switch" />, a <PartLink part="Card.Slider" />, its
+      other corner buttons) still get their own presses. In edit mode it’s only
+      its own corner again.
+    </>,
+  ],
+  [
     'mirrored',
     'boolean',
     code('false'),
@@ -234,6 +246,12 @@ export const cardValueRows: readonly PropRow[] = [
     undefined,
     'What it shows when there’s no number, for example a state: “Locked”. With a number, what’s shown after it, for example a Card.Trend.',
   ],
+  [
+    'outdated',
+    'boolean',
+    code('false'),
+    'Whether the value is out of date, for example while its device can’t be reached. It’s still shown, but dimmer than a value measured just now.',
+  ],
   ...renderRows('span', 'HTMLSpanElement'),
 ];
 
@@ -294,6 +312,23 @@ export const cardUseCardOrientationRows: readonly PropRow[] = [
       Its tile’s shape: wider than tall (or square) is horizontal. Outside a
       grid, horizontal. Lay out content of your own by it;{' '}
       <PartLink part="Card.Slider" /> reads it itself.
+    </>,
+  ],
+];
+
+export const cardUseCardAnchorRows: readonly PropRow[] = [
+  [
+    '(returns)',
+    'RefObject<HTMLDivElement | null> | undefined',
+    undefined,
+    <>
+      Its card’s element, for a popover’s <code>anchor</code> (its{' '}
+      <PartLink
+        component="popover"
+        part="Popover.Positioner"
+      />
+      ’s), so a popover opened from a button in the card sits beside the card.
+      Outside a card, none.
     </>,
   ],
 ];
@@ -458,6 +493,12 @@ export const cardProgressBarRows: readonly PropRow[] = [
     'string (a CSS color)',
     'the app’s tint',
     'Its fill’s color. What’s drawn on the fill is dark or light, whichever reads better on it.',
+  ],
+  [
+    'duration',
+    'number',
+    undefined,
+    'How long each change of its value takes (ms), moving at a steady speed. For a value set every second, 1000 keeps it moving without stopping in between. Without it, each change is a short, eased move.',
   ],
   [
     'aria-label',

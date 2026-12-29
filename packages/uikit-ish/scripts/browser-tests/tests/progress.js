@@ -375,4 +375,26 @@ export const tests = [
       }
     },
   },
+  {
+    name: 'progress: a duration, each change of its value that long, linearly; none, a short eased one',
+    run: async (page) => {
+      for (const [duration, expected] of /** @type {const} */ ([
+        [1000, ['1s', 'linear']],
+        [undefined, ['0.2s', 'ease']],
+      ])) {
+        await page.open('progress-parts-root', 'light', {
+          state: [{ $rest: true, duration, value: 40 }],
+        });
+        await sleep(300);
+        assert.deepEqual(
+          await page.evaluate(`(() => {
+            const style = getComputedStyle(document.querySelector('.uikit-progress-indicator'));
+            return [style.transitionDuration, style.transitionTimingFunction];
+          })()`),
+          expected,
+          String(duration),
+        );
+      }
+    },
+  },
 ];

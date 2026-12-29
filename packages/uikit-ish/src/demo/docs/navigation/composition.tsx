@@ -31,6 +31,7 @@ import {
 } from '../../tooling/guide/sections.js';
 import { sfChevronBackward } from '../../tooling/icons.js';
 import { publicUrl } from '../../tooling/public-url.js';
+import { photo } from '../avatar/props.js';
 import { partPropMaps } from '../part-options.js';
 import { pages, sections, type SectionValue } from './content.js';
 import { propOptionsAdaptiveContent } from './props.js';
@@ -1741,6 +1742,221 @@ const Adaptive: FunctionComponent = () => {
 };
 
 /** The page's sections (its headings' ids), listed at its top. */
+/* eslint-disable unicorn/no-incorrect-template-string-interpolation -- JSX braces in code samples, not interpolations */
+const backgroundsCode = `// A background for each page: a Viewport.Background in a page belongs to
+// it, slides with it and covers the pages beneath; the page is see-through
+// on it. Its picture changed (another key): crossfaded, once loaded.
+<Navigation.Root onBack={pop}>
+  <Navigation.SwipeArea />
+  <Navigation.Stack>
+    <Header.Root key="places">…</Header.Root>
+    {place ? (
+      <Header.Root key={place.name}>
+        <Viewport.Background>
+          <img alt="" key={place.picture} src={place.picture} />
+        </Viewport.Background>
+        <Viewport.BlockStart>…</Viewport.BlockStart>
+        <Page.Root>…</Page.Root>
+      </Header.Root>
+    ) : null}
+  </Navigation.Stack>
+</Navigation.Root>`;
+/* eslint-enable unicorn/no-incorrect-template-string-interpolation */
+
+/** Places, each with its own picture (a hue, see `photo`). */
+const places = [
+  { hue: 190, name: 'Beach' },
+  { hue: 110, name: 'Forest' },
+  { hue: 20, name: 'Desert' },
+] as const;
+
+/**
+ * A background for each page: a place's picture in its page, sliding in
+ * with it over the list of places; another picture of it crossfaded.
+ */
+const Backgrounds: FunctionComponent = () => {
+  const id = 'navigation-composition-backgrounds';
+  const [log, addLog] = useLog();
+  const [place, setPlace] = useState<(typeof places)[number] | undefined>();
+  const [shift, setShift] = useState(0);
+  const pop = ({ reason }: NavigationBackEventDetails) => {
+    addLog(`pop (${reason})`);
+    setPlace(undefined);
+  };
+
+  const [partControls, partProps, partState] = usePartControls(
+    useMemo(
+      () =>
+        partPropMaps(
+          {
+            Symbol: ['icon'],
+            'Button.Icon': [],
+            'List.Content': [],
+            'List.DrillIn': [],
+            'List.Group': [],
+            'List.Item': [],
+            'List.Root': [],
+            'List.Section': [],
+            'List.Title': ['onClick', 'render'],
+            'List.Trailing': [],
+            'Navigation.Back': ['aria-label', 'render'],
+            'Navigation.Root': ['onBack'],
+            'Navigation.Stack': [],
+            'Navigation.SwipeArea': [],
+            'Page.Root': [],
+            'Toolbar.Button': ['shape'],
+            'Toolbar.Leading': [],
+            'Toolbar.Root': ['placement'],
+            'Toolbar.Title': [],
+            'Viewport.Background': [],
+            'Viewport.BlockStart': [],
+            'Viewport.Content': [],
+            'Viewport.Padding': ['edge'],
+          },
+          addLog,
+        ),
+      [addLog],
+    ),
+    { provided: useProvidedState(id) },
+  );
+
+  return (
+    <Component
+      isInline
+      controls={[partControls]}
+      id={id}
+      log={log}
+      stage="phone"
+      state={[partState]}
+      title="A background for each page"
+    >
+      <Viewport.Content {...partProps['Viewport.Content']}>
+        <Navigation.Root
+          {...partProps['Navigation.Root']}
+          onBack={pop}
+        >
+          <Navigation.SwipeArea {...partProps['Navigation.SwipeArea']} />
+          <Navigation.Stack {...partProps['Navigation.Stack']}>
+            <Header.Root key="places">
+              <Viewport.BlockStart {...partProps['Viewport.BlockStart']}>
+                <Toolbar.Root
+                  {...partProps['Toolbar.Root']}
+                  placement="block-start"
+                >
+                  <Toolbar.Title {...partProps['Toolbar.Title']}>
+                    <span>Places</span>
+                  </Toolbar.Title>
+                </Toolbar.Root>
+              </Viewport.BlockStart>
+              <Page.Root {...partProps['Page.Root']}>
+                <Viewport.Padding
+                  {...partProps['Viewport.Padding']}
+                  edge="block-start"
+                />
+                <List.Root {...partProps['List.Root']}>
+                  <List.Section {...partProps['List.Section']}>
+                    <List.Group {...partProps['List.Group']}>
+                      {places.map((each) => (
+                        <List.Item
+                          key={each.name}
+                          {...partProps['List.Item']}
+                        >
+                          <List.Content {...partProps['List.Content']}>
+                            <List.Title
+                              {...partProps['List.Title']}
+                              render={<button type="button" />}
+                              onClick={() => {
+                                addLog(`push: ${each.name}`);
+                                setShift(0);
+                                setPlace(each);
+                              }}
+                            >
+                              {each.name}
+                            </List.Title>
+                          </List.Content>
+                          <List.Trailing {...partProps['List.Trailing']}>
+                            <List.DrillIn {...partProps['List.DrillIn']} />
+                          </List.Trailing>
+                        </List.Item>
+                      ))}
+                    </List.Group>
+                  </List.Section>
+                </List.Root>
+              </Page.Root>
+            </Header.Root>
+            {place ? (
+              <Header.Root key={place.name}>
+                <Viewport.Background {...partProps['Viewport.Background']}>
+                  <img
+                    key={shift}
+                    alt=""
+                    src={photo(place.hue + shift * 60)}
+                  />
+                </Viewport.Background>
+                <Viewport.BlockStart {...partProps['Viewport.BlockStart']}>
+                  <Toolbar.Root
+                    {...partProps['Toolbar.Root']}
+                    placement="block-start"
+                  >
+                    <Toolbar.Leading {...partProps['Toolbar.Leading']}>
+                      <Navigation.Back
+                        {...partProps['Navigation.Back']}
+                        aria-label="Places"
+                        render={
+                          <Toolbar.Button
+                            {...partProps['Toolbar.Button']}
+                            shape="circle"
+                          />
+                        }
+                      >
+                        <Button.Icon {...partProps['Button.Icon']}>
+                          <Symbol
+                            {...partProps.Symbol}
+                            icon={sfChevronBackward}
+                          />
+                        </Button.Icon>
+                      </Navigation.Back>
+                    </Toolbar.Leading>
+                    <Toolbar.Title {...partProps['Toolbar.Title']}>
+                      <span>{place.name}</span>
+                    </Toolbar.Title>
+                  </Toolbar.Root>
+                </Viewport.BlockStart>
+                <Page.Root {...partProps['Page.Root']}>
+                  <Viewport.Padding
+                    {...partProps['Viewport.Padding']}
+                    edge="block-start"
+                  />
+                  <List.Root {...partProps['List.Root']}>
+                    <List.Section {...partProps['List.Section']}>
+                      <List.Group {...partProps['List.Group']}>
+                        <List.Item {...partProps['List.Item']}>
+                          <List.Content {...partProps['List.Content']}>
+                            <List.Title
+                              {...partProps['List.Title']}
+                              render={<button type="button" />}
+                              onClick={() => {
+                                addLog('another picture');
+                                setShift((current) => current + 1);
+                              }}
+                            >
+                              Another Picture
+                            </List.Title>
+                          </List.Content>
+                        </List.Item>
+                      </List.Group>
+                    </List.Section>
+                  </List.Root>
+                </Page.Root>
+              </Header.Root>
+            ) : null}
+          </Navigation.Stack>
+        </Navigation.Root>
+      </Viewport.Content>
+    </Component>
+  );
+};
+
 const pageSections: readonly Section[] = [
   ['a-stack-per-tab', 'A stack per tab'],
   ['beside-a-sidebar', 'Beside a sidebar'],
@@ -1748,6 +1964,7 @@ const pageSections: readonly Section[] = [
   ['going-back-quickly', 'Going back quickly'],
   ['large-titles', 'Large titles'],
   ['compact-or-regular', 'Compact or regular'],
+  ['a-background-for-each-page', 'A background for each page'],
 ];
 
 /** `/navigation/composition`: stacks in tab bars, layouts, and pages. */
@@ -2098,6 +2315,44 @@ export const NavigationComposition: FunctionComponent = () => (
     </ul>
     <CodeView code={adaptiveCode} />
     <Adaptive />
+
+    <Heading
+      id="a-background-for-each-page"
+      level={2}
+    >
+      A background for each page
+    </Heading>
+    <ul>
+      <li>
+        A{' '}
+        <PartLink
+          component="viewport"
+          part="Viewport.Background"
+        />{' '}
+        in a page belongs to that page: it slides in and out with it and covers
+        the pages beneath. The page’s{' '}
+        <PartLink
+          component="page"
+          part="Page.Root"
+        />{' '}
+        is see-through on it by itself. Pages without one keep their own
+        background.
+      </li>
+      <li>
+        Its picture changed (a child with another <code>key</code>), the
+        background crossfades to it once it’s loaded, and the glass in front
+        samples its backdrop again. With motion reduced, it changes at once.
+      </li>
+      <li>Open a place, then show another picture of it.</li>
+      <li>
+        <strong>Library:</strong> the background in a page, and its crossfade.
+      </li>
+      <li>
+        <strong>Demo:</strong> the places, their pictures, and the stack.
+      </li>
+    </ul>
+    <CodeView code={backgroundsCode} />
+    <Backgrounds />
   </>
 );
 
@@ -2109,4 +2364,5 @@ export const navigationCompositionDemos = [
   Deep,
   LargeTitles,
   Adaptive,
+  Backgrounds,
 ];

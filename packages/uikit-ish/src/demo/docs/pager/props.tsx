@@ -14,6 +14,7 @@ export const getPropOptionsRoot = (addLog: AddLog) => ({
   defaultValue: [undefined, 0, 2, 4] as const,
   value: [undefined, 0, 1, 3] as const,
   'aria-label': [undefined, 'Onboarding'] as const,
+  bleed: [undefined, true] as const,
   onValueChange: [
     new MappedProp(
       (page: number, { reason }: PagerChangeEventDetails) =>

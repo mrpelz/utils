@@ -149,4 +149,27 @@ export const tests = [
       assert.match(await page.log(), /open change: false/u);
     },
   },
+  {
+    name: 'sheet: a stop’s room below its group whatever follows it (another group, or a list): the same',
+    run: async (page) => {
+      await page.open('sheet-parts-snap-group');
+      await sleep(1200);
+      const panel = JSON.stringify('.uikit-sheet-panel');
+      const shown = () =>
+        page.evaluate(
+          `Math.round(innerHeight - document.querySelector(${panel}).getBoundingClientRect().top)`,
+        );
+      const before = await shown();
+      // (A plain block after the first group, as a list, before the
+      // next group.)
+      await page.evaluate(`(() => {
+        const block = document.createElement('div');
+        block.style.height = '100px';
+        document.querySelector('.uikit-sheet-snap-group').after(block);
+      })()`);
+      await sleep(1200);
+      assert.ok(before > 0, 'at its first stop');
+      assert.equal(await shown(), before, 'its room below it kept');
+    },
+  },
 ];

@@ -86,6 +86,15 @@ export type NavigationPageProps = {
 
 export type NavigationSwipeAreaProps = ComponentProps<'div'> & {
   /**
+   * Where it is: at its navigation's leading edge, beside a floating
+   * column there (a `Layout`'s, e.g. a floating sidebar); or at the
+   * screen's edge, over that column (shown only while one floats open
+   * there; with several navigations, e.g. a tab bar's, the shown one's
+   * alone). Outside a `Layout`, both the same.
+   * @default 'column'
+   */
+  edge?: 'column' | 'screen';
+  /**
    * Its width (px): how far from the leading edge a swipe back starts.
    * @default 20
    */

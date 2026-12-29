@@ -9,8 +9,16 @@
      so their spacing doesn't add up. */
   .uikit-list-section {
     display: block;
+
+    /* Out of view, not rendered (costing nothing), once its size is
+       remembered (measured, see main.tsx: no guessed size, no jump). */
+    contain-intrinsic-block-size: auto none;
     margin-block: var(--uikit-list-section-spacing, 35px);
     scroll-snap-align: var(--uikit-list-section-snap, none);
+
+    &[data-list-measured] {
+      content-visibility: auto;
+    }
 
     /* Its groups and blocks, one after another: apart (a plain list's
        not: its rows run on); a section's own spacing, between sections. */
@@ -170,15 +178,26 @@
        the rest of the row (its value at the end), the clear button 8px after
        it; messages below. */
     &:has(> [data-list-part='trailing'] > [data-text-field-part='control']) {
+      /* (A long label, or a description under it: wrapping, down to half
+         the row, the field keeping the other half.) */
       & > [data-list-part='content'] {
-        flex: none;
+        flex: 0 1 auto;
         margin-inline-end: 16px;
       }
 
       & > [data-list-part='trailing']:has(> [data-text-field-part='control']) {
+        min-width: 50%;
         flex: 1 1 0;
         margin-inline-start: 0;
       }
+    }
+
+    /* A long detail (`wrap`): its slot taking the room the row has left,
+       as much as its content; the detail wrapping at its end. */
+    & > [data-list-part='trailing']:has(> [data-list-part='detail'][data-wrap]) {
+      min-width: 0;
+      flex: 1 1 0;
+      justify-content: end;
     }
 
     & [data-text-field-part='label'] {
@@ -553,6 +572,18 @@
     line-height: var(--font-ui-body-line-height);
     pointer-events: none;
     white-space: nowrap;
+
+    /* Long (`wrap`): wrapping anywhere, at the end, its digits lined up;
+       selectable (pressed, not the row's). */
+    &[data-wrap] {
+      min-width: 0;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+      pointer-events: auto;
+      text-align: end;
+      user-select: text;
+      white-space: normal;
+    }
   }
 
   .uikit-list-checkmark {
@@ -1037,7 +1068,10 @@
     border: 0;
     margin: 0;
     background: none;
-    color: inherit;
+
+    /* Its own (not inherited: resolved by its own color scheme, e.g. in a
+       part of the page made dark or light). */
+    color: var(--color-ui-label);
     font-family: inherit;
     font-size: var(--font-ui-body-size);
     font-style: normal;

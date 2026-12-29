@@ -157,6 +157,20 @@ export const navigationPageRows: readonly PropRow[] = [
 
 export const navigationSwipeAreaRows: readonly PropRow[] = [
   [
+    'edge',
+    union('column', 'screen'),
+    code(union('column')),
+    <>
+      Where it is. At the navigation’s leading edge, it starts beside a floating
+      column there (a <a href={publicUrl('layout')}>Layout</a>’s, for example a
+      floating sidebar). At the screen’s edge, it lies over that column, and
+      it’s only there while one floats open. With several navigations, for
+      example a <a href={publicUrl('tab-bar')}>Tab Bar</a>’s, render the
+      screen’s one only for the navigation that’s shown. Outside a layout,
+      both are the same.
+    </>,
+  ],
+  [
     'width',
     'number',
     code('20'),

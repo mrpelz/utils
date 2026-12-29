@@ -50,7 +50,6 @@ import { gridPlaygroundPages } from './grid-playground.js';
 import { presentationPages } from './presentation.js';
 import {
   BackContext,
-  LayoutRootContext,
   PopContext,
   PushContext,
   ShowSidebarButton,
@@ -364,7 +363,6 @@ const AppInner: FunctionComponent = () => {
   );
 
   // (Regular: its layout's root, for the swipe area at the screen's edge.)
-  const [layoutRoot, setLayoutRoot] = useState<HTMLDivElement | null>(null);
 
   // (Regular: the sidebar shown, see `SidebarOpenContext`.)
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -397,7 +395,7 @@ const AppInner: FunctionComponent = () => {
   const keys = isCompact ? ['index', ...shown] : shown;
 
   const stackView = (
-    <LayoutRootContext.Provider value={isCompact ? null : layoutRoot}>
+    <>
       <SidebarOpenContext.Provider value={isCompact ? undefined : sidebarState}>
         <PushContext.Provider value={push}>
           <PopContext.Provider value={pop}>
@@ -435,7 +433,7 @@ const AppInner: FunctionComponent = () => {
           </PopContext.Provider>
         </PushContext.Provider>
       </SidebarOpenContext.Provider>
-    </LayoutRootContext.Provider>
+    </>
   );
 
   return (
@@ -443,7 +441,7 @@ const AppInner: FunctionComponent = () => {
       {isCompact ? (
         stackView
       ) : (
-        <Layout.Root ref={setLayoutRoot}>
+        <Layout.Root>
           <Layout.Column
             closeOnDrag
             floating

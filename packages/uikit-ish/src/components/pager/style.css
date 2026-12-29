@@ -17,6 +17,13 @@
       display: none;
     }
 
+    /* Bleeding (`bleed`): under a floating column beside it (its layout's
+       inset, see Layout), to the screen's edge; its pages as wide. */
+    &[data-bleed] {
+      inline-size: calc(100% + var(--uikit-layout-inset-start, 0px));
+      margin-inline-start: calc(-1 * var(--uikit-layout-inset-start, 0px));
+    }
+
     &[data-orientation='vertical'] {
       overflow: hidden auto;
       flex-direction: column;

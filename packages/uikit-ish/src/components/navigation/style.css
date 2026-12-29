@@ -47,6 +47,20 @@
       visibility: hidden;
     }
 
+    /* A page with a background of its own (a `Viewport.Background` in it):
+       its frame holding it (the containing block of its fixed box, and a
+       stacking context of its own, as while it moves), so it moves with
+       its page and covers the pages beneath; the page itself see-through
+       on it. */
+    &:has(.uikit-viewport-background) {
+      contain: layout;
+      isolation: isolate;
+
+      & .uikit-page-root {
+        background-color: transparent;
+      }
+    }
+
     /* Its moving values (the progress, what it's derived with, and its own
        derived from it) kept off its page: inherited, every element under
        it would be restyled on each frame of a push, pop or swipe, and as
@@ -70,6 +84,14 @@
        come back to. */
     &[data-navigation-lingering] {
       content-visibility: hidden;
+    }
+
+    /* The page it goes to, complete as it slides in (out of view at first:
+       what skips its content out of view, e.g. a list's sections and the
+       cards, rendered all the same). */
+    &[data-navigation-role='top'][data-navigation-destination]
+      :is(.uikit-list-section, .uikit-card-root > .uikit-card-frame) {
+      content-visibility: visible;
     }
 
     /* (From where it was: see Transition's `from`, at progress 0.) */
@@ -160,12 +182,28 @@
 
   /* Where a swipe back starts (see SwipeArea): within its width of the
      leading edge, over the pages. */
+
+  /* (Beside a floating column (a layout's inset, see Layout), next to
+     it; at the screen's edge (`edge` `screen`, in its layout), over the
+     columns, only while one floats open there.) */
   .uikit-navigation-swipe-area {
     position: absolute;
     z-index: 2;
     width: var(--uikit-navigation-swipe-area-width);
     inset-block: 0;
-    inset-inline-start: 0;
+    inset-inline-start: var(--uikit-layout-inset-start, 0);
+
+    &[data-edge='screen'] {
+      z-index: 4;
+      inset-inline-start: 0;
+    }
+
+    :where(.uikit-layout-root):not(
+        :has(> [data-layout-part='column'][data-floating]:not([data-closed]))
+      )
+      > &[data-edge='screen'] {
+      display: none;
+    }
 
     /* (Held, no tap highlight, no callout: see main.tsx.) */
     -webkit-tap-highlight-color: transparent;
