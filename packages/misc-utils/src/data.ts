@@ -39,7 +39,7 @@ export const arrayPadRight = <T>(
   length: number,
   value: T = null as unknown as T,
 ): T[] => {
-  while (input.length >= length) {
+  while (input.length < length) {
     input.push(value);
   }
 
