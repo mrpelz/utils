@@ -372,7 +372,7 @@ const Root = forwardRef<HTMLDivElement, ColorPickerRootProps>(
         isGridHeight: gridHeights > 0,
         mode,
         registerGridHeight,
-        registerMode: (next: string) => setFirstMode((first) => first ?? next),
+        registerMode: (next: string) => setFirstMode((first = next) => first),
         // Uncontrolled: its own state; controlled, only the app's `mode`.
         setMode: (next: string, details: BaseRadioGroup.ChangeEventDetails) => {
           if (modeProp === undefined) setOwnMode(next);

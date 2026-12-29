@@ -1022,6 +1022,7 @@ const isScreenPortrait = () => {
 
 /** Whether the screen's orientation is the window's shape. */
 const isOrientationTheWindows = () =>
+  // eslint-disable-next-line unicorn/no-chained-comparison
   isScreenPortrait() === innerHeight >= innerWidth;
 
 /** The hold released: the size class read anew. */

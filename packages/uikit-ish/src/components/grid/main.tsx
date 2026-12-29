@@ -924,9 +924,9 @@ const useCell = ({
     isFullBody: isFull(size),
   });
   const requestSize = useCallback(
-    (next: GridSize, details?: GridSizeChangeDetails) => {
+    (next: GridSize, details: GridSizeChangeDetails = noneMerged) => {
       setOwnSize(next);
-      onSizeChange?.(next, details ?? noneMerged);
+      onSizeChange?.(next, details);
     },
     [onSizeChange],
   );
@@ -1299,9 +1299,9 @@ const Area: FunctionComponent<GridAreaProps> = ({
     latest.current = { onPlacementChange, onSizeChange };
   });
   const requestSize = useCallback(
-    (next: GridSize, details?: GridSizeChangeDetails) => {
+    (next: GridSize, details: GridSizeChangeDetails = noneMerged) => {
       setOwnSize(next);
-      latest.current.onSizeChange?.(next, details ?? noneMerged);
+      latest.current.onSizeChange?.(next, details);
     },
     [],
   );
@@ -3088,10 +3088,10 @@ const Break = forwardRef<HTMLDivElement, GridBreakProps>(
     const rows = controlledRows ?? ownRows;
     // (Its rows as a size, for a `ResizeHandle`: a unit wide.)
     const requestSize = useCallback(
-      (size: GridSize, details?: GridSizeChangeDetails) => {
+      (size: GridSize, details: GridSizeChangeDetails = noneMerged) => {
         const next = spanOf(size)[1] as GridBreakRows;
         setOwnRows(next);
-        onRowsChange?.(next, details ?? noneMerged);
+        onRowsChange?.(next, details);
       },
       [onRowsChange],
     );

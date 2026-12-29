@@ -1200,8 +1200,8 @@ export const tests = [
 
       await page.setState(0, { expanded: true });
       await sleep(600);
-      const [labelOnly] = await tabCenters(page);
-      await page.click(labelOnly ?? [0, 0]);
+      const [labelOnly = [0, 0]] = await tabCenters(page);
+      await page.click(labelOnly);
       await sleep(400);
       await page.setState(0, { collapsedContent: 'symbol', expanded: false });
       await sleep(600);

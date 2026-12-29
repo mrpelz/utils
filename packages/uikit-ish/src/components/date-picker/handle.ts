@@ -44,8 +44,8 @@ export class DatePickerHandle {
    * Publishes the pickers (see `Root`); `undefined`: none (unmounted).
    * @internal
    */
-  publish(pickers: DatePickerPickers | undefined): void {
-    this.#pickers = pickers ?? closed;
+  publish(pickers: DatePickerPickers | undefined = closed): void {
+    this.#pickers = pickers;
     for (const listener of this.#listeners) listener();
   }
 

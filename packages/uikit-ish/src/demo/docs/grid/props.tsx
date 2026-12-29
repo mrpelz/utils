@@ -33,8 +33,8 @@ export const defaultsKey = (
   ...props: readonly (Readonly<Record<string, unknown>> | undefined)[]
 ): string =>
   JSON.stringify(
-    props.flatMap((each) =>
-      Object.entries(each ?? {}).filter(([name]) => name.startsWith('default')),
+    props.flatMap((each = {}) =>
+      Object.entries(each).filter(([name]) => name.startsWith('default')),
     ),
   );
 

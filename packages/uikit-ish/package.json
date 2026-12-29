@@ -23,32 +23,32 @@
     "dompurify": "3.5.1",
     "postcss-calc": "11.2.3",
     "serialize-javascript": "7.1.2",
-    "stylelint": "18.1.0",
+    "stylelint": "18.3.0",
     "stylelint-order": "8.1.2"
   },
   "dependencies": {
-    "@base-ui/react": "1.9.0",
-    "@mrpelz/boilerplate-common": "16.5.6",
+    "@base-ui/react": "1.10.0",
+    "@mrpelz/boilerplate-common": "16.5.7",
     "colorjs.io": "0.7.1",
     "wheel-gestures": "2.3.0"
   },
   "devDependencies": {
-    "@mrpelz/boilerplate-preact": "16.5.6",
+    "@mrpelz/boilerplate-preact": "16.5.7",
     "@mrpelz/misc-utils": "*",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/webpack-env": "1.18.8",
     "csstype": "3.2.4",
     "eslint-plugin-react": "7.37.5",
-    "fork-ts-checker-webpack-plugin": "9.2.3",
+    "fork-ts-checker-webpack-plugin": "9.2.4",
     "gsap": "3.15.1",
-    "maplibre-gl": "6.21.0",
+    "maplibre-gl": "6.23.1",
     "modify-source-webpack-plugin": "4.1.0",
     "monaco-editor": "0.58.0",
     "monaco-editor-webpack-plugin": "7.1.1",
     "preact-iso": "2.12.2",
-    "preact-render-to-string": "6.8.3",
+    "preact-render-to-string": "6.8.4",
     "source-map-loader": "5.0.0",
-    "webpack-cli": "7.3.1"
+    "webpack-cli": "7.3.4"
   },
   "peerDependencies": {
     "react": ">=19",

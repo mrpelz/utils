@@ -10,6 +10,8 @@ import {
 // What the Grid pages share (see grid.tsx, grid-playground.tsx): a tile,
 // a section header, a section's dense switch.
 
+const SHY = '\u00AD';
+
 /**
  * A name breakable with a hyphen anywhere in its long words (more than 10
  * letters, soft hyphens between them): broken with a dash where it doesn't
@@ -17,7 +19,7 @@ import {
  * words wrap at their spaces as usual.
  */
 const breakable = (label: string) =>
-  label.replaceAll(/\p{L}{11,}/gu, (word) => [...word].join('\u00AD'));
+  label.replaceAll(/\p{L}{11,}/gu, (word) => [...word].join(SHY));
 
 /**
  * A tile shows its name and size (and the size asked for, if the grid
