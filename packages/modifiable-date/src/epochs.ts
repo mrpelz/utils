@@ -7,10 +7,13 @@ export const isLeapYear = (year: number): boolean =>
 
 export const weekNumber = (input: Date): number => {
   const date = new Date(input);
+  date.setHours(0, 0, 0, 0);
   date.setDate(date.getDate() + 4 - (date.getDay() || 7));
   const yearStart = new Date(date.getFullYear(), 0, 1, 0, 0, 0, 0);
-  // prettier-ignore
-  return Math.ceil((((date.getTime() - yearStart.getTime()) / 86_400_000) + 1) / 7);
+  // rounded, as days are longer or shorter if the clocks change
+  const days = Math.round((date.getTime() - yearStart.getTime()) / 86_400_000);
+
+  return Math.ceil((days + 1) / 7);
 };
 
 export const startDayOfFirstWeekOfYear = (year: number): Date => {

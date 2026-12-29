@@ -1,0 +1,37 @@
+import { describe, expect, test } from '@jest/globals';
+
+import { weekNumber } from './epochs.js';
+
+describe('weekNumber', () => {
+  test.each([
+    [2020, 12, 31, 53],
+    [2021, 1, 1, 53],
+    [2021, 1, 4, 1],
+    [2024, 12, 30, 1],
+    [2026, 12, 31, 53],
+    [2027, 1, 3, 53],
+    [2027, 1, 4, 1],
+    [2027, 1, 7, 1],
+    [2027, 7, 1, 26],
+    [2027, 12, 31, 52],
+  ])('%d-%d-%d is in week %d', (year, month, day, week) => {
+    for (const hour of [0, 1, 12, 23]) {
+      expect(weekNumber(new Date(year, month - 1, day, hour, 59))).toBe(week);
+    }
+  });
+
+  test('counts up on mondays only', () => {
+    const date = new Date(2020, 0, 1, 12);
+    let last = weekNumber(date);
+
+    while (date.getFullYear() < 2050) {
+      date.setDate(date.getDate() + 1);
+      const current = weekNumber(date);
+
+      if (date.getDay() === 1) expect([1, last + 1]).toContain(current);
+      else expect(current).toBe(last);
+
+      last = current;
+    }
+  });
+});
