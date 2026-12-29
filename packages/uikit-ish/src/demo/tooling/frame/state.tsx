@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from 'react';
 
 import type { SettingsValues } from '../../../components/index.js';
@@ -94,8 +95,6 @@ const createFragment = (
   return fragment.size > 0 ? fragment.toString() : undefined;
 };
 
-const OptionsContext = createContext(undefined as unknown as TOptionsContext);
-
 const readOptions = (hash: string) => {
   const fragment = new URLSearchParams(hash.slice(1));
   const result = {} as any;
@@ -118,49 +117,91 @@ const readOptions = (hash: string) => {
   return { ...optionsDefaults, ...result } as TOptionsContext;
 };
 
+/**
+ * The URL's options, read as its fragment changes (`get`: the same object
+ * while it doesn't), its readers told (`subscribe`). Each reads only what
+ * it needs (see `useOption`): a page of all demos (each mounted, hidden
+ * but one) doesn't render them all again as one demo's state changes.
+ */
+type OptionsStore = {
+  get: () => TOptionsContext;
+  notify: () => void;
+  subscribe: (listener: () => void) => () => void;
+};
+
+const createOptionsStore = (): OptionsStore => {
+  let hash: string | undefined;
+  let options: TOptionsContext | undefined;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => {
+      if (options === undefined || location.hash !== hash) {
+        ({ hash } = location);
+        options = readOptions(hash);
+      }
+      return options;
+    },
+    notify: () => {
+      for (const listener of listeners) listener();
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+};
+
+const OptionsContext = createContext<OptionsStore>(
+  undefined as unknown as OptionsStore,
+);
+
 export const OptionsProvider: FunctionComponent = ({ children }) => {
-  // Rendered again as the router navigates (a link's fragment, pushed
-  // without a `hashchange`), and as the fragment changes otherwise.
+  const [store] = useState(createOptionsStore);
+  // Its readers told as the router navigates (a link's fragment, pushed
+  // without a `hashchange`: rendered again by it), and as the fragment
+  // changes otherwise.
   useLocation();
-  const [, setHashChanges] = useState(0);
+  useEffect(() => store.notify());
 
   useEffect(() => {
     const abort = new AbortController();
-    const onChange = () => setHashChanges((count) => count + 1);
 
-    addEventListener('hashchange', onChange, { signal: abort.signal });
-    addEventListener('popstate', onChange, { signal: abort.signal });
+    addEventListener('hashchange', store.notify, { signal: abort.signal });
+    addEventListener('popstate', store.notify, { signal: abort.signal });
 
     return () => abort.abort();
-  }, []);
-
-  const { hash } = location;
-  const params = useMemo(() => readOptions(hash), [hash]);
+  }, [store]);
 
   return (
-    <OptionsContext.Provider value={params}>{children}</OptionsContext.Provider>
+    <OptionsContext.Provider value={store}>{children}</OptionsContext.Provider>
   );
 };
 
-export const useOptions = (): TOptionsContext => useContext(OptionsContext);
-
-export const useProvidedState = (demoId: string): unknown[] => {
-  const { id, state } = useOptions();
-
-  return useMemo(
-    () => (id === demoId && state ? state : []),
-    [demoId, id, state],
-  );
+/**
+ * What `select` takes of the URL's options: rendered again only as that
+ * changes (by `Object.is`: a value, or an object of the options' own).
+ */
+export const useOption = <T,>(select: (options: TOptionsContext) => T): T => {
+  const store = useContext(OptionsContext);
+  const snapshot = () => select(store.get());
+  return useSyncExternalStore(store.subscribe, snapshot, snapshot);
 };
+
+/** The URL's options, all (rendered again as any changes). */
+export const useOptions = (): TOptionsContext =>
+  useOption((options) => options);
+
+/** No state (the same, so a demo without its own isn't rendered again). */
+const noState: unknown[] = [];
+
+export const useProvidedState = (demoId: string): unknown[] =>
+  useOption(({ id, state }) => (id === demoId && state ? state : noState));
 
 /** A demo's settings from the URL (those changed from its defaults). */
 export const useProvidedSettings = (
   demoId: string,
-): Partial<Settings> | undefined => {
-  const { id, settings } = useOptions();
-
-  return id === demoId ? settings : undefined;
-};
+): Partial<Settings> | undefined =>
+  useOption(({ id, settings }) => (id === demoId ? settings : undefined));
 
 /**
  * A demo's URL with its state (its prop controls') and its settings

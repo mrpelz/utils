@@ -9,7 +9,7 @@ import {
   categories,
   type Category,
 } from '../../docs/catalog.js';
-import { useOptions } from '../frame/state.js';
+import { useOption } from '../frame/state.js';
 import { publicUrl } from '../public-url.js';
 import { ClientOnly } from '../shared/client-only.js';
 import { VirtualList } from '../shared/virtual-list.js';
@@ -55,7 +55,7 @@ const entryInfo = (entry: CatalogEntry): EntryInfo => ({
 const EntryDemos: FunctionComponent<{ entries: readonly CatalogEntry[] }> = ({
   entries,
 }) => {
-  const { raw } = useOptions();
+  const raw = useOption(({ raw: isRaw }) => isRaw);
 
   const demos = entries.flatMap((entry) => {
     const info = entryInfo(entry);

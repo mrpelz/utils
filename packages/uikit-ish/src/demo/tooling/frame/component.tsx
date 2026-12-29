@@ -33,7 +33,7 @@ import {
   Settings,
   StageType,
   useCreateStateUrl,
-  useOptions,
+  useOption,
   useProvidedSettings,
 } from './state.js';
 
@@ -221,7 +221,7 @@ const useScreenRef = (given?: RefObject<HTMLDivElement | null>) => {
 
 /** Raw: as the URL has it, on a demos' page only (see `EntryDemos`). */
 const useIsRaw = () => {
-  const { raw } = useOptions();
+  const raw = useOption(({ raw: isRaw }) => isRaw);
   const pagePath = useContext(PagePathContext);
   return raw && pagePath === '';
 };
@@ -673,7 +673,8 @@ export const Component: FunctionComponent<{
   state,
   title,
 }) => {
-  const { back: isBack, id: showId } = useOptions();
+  const isBack = useOption(({ back }) => back);
+  const showId = useOption((options) => options.id);
   const isRaw = useIsRaw();
   const entry = useEntry();
   // (Inline on a guide page only, see guide/pages.tsx.)
