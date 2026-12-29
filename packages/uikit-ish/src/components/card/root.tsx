@@ -425,11 +425,47 @@ const CardSwitch = forwardRef<HTMLSpanElement, CardSwitchProps>(
 );
 
 /**
+ * Its title's lines: two, unless they don't fit (e.g. a small card on a
+ * phone, too low for them above its value: the second cut); then one
+ * (`data-one-line`, see style.css). Measured as its card or its text
+ * resizes (whatever its text size, its parts beside it), not guessed.
+ */
+const useTitleLines = (ref: RefObject<HTMLElement | null>) => {
+  useLayoutEffect(() => {
+    const { current: title } = ref;
+    const layout = title?.parentElement;
+    if (!title || !layout?.classList.contains('uikit-card-layout')) {
+      return undefined;
+    }
+    // (Two lines: cut by its row, shrunk to the room left, or pushing its
+    // card's parts past it.)
+    const fit = () => {
+      delete title.dataset.oneLine;
+      if (
+        title.scrollHeight > title.clientHeight + 1 ||
+        layout.scrollHeight > layout.clientHeight + 1
+      ) {
+        title.dataset.oneLine = '';
+      }
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(layout);
+    observer.observe(title);
+    return () => {
+      observer.disconnect();
+      delete title.dataset.oneLine;
+    };
+  }, [ref]);
+};
+
+/**
  * What it is (e.g. a device's name), above its value; what its parts are
  * named by (its id, its own or one of its card's, told the card).
  */
 const Title = forwardRef<HTMLSpanElement, CardTitleProps>(
-  ({ className, id, render, ...props }, ref) => {
+  ({ className, id, render, ...props }, forwardedRef) => {
+    const ref = useForwardedRef(forwardedRef);
     const generatedId = useId();
     const ownId = (typeof id === 'string' ? id : undefined) ?? generatedId;
     const setTitleId = useContext(CardContext)?.setTitleId;
@@ -437,6 +473,7 @@ const Title = forwardRef<HTMLSpanElement, CardTitleProps>(
       setTitleId?.(ownId);
       return () => setTitleId?.(undefined);
     }, [ownId, setTitleId]);
+    useTitleLines(ref);
     return useRender({
       defaultTagName: 'span',
       props: {

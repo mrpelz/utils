@@ -392,13 +392,11 @@
     overflow-wrap: anywhere;
   }
 
-  /* Small (1x1: a column wide, a row tall): its title one line, no room
-     for a second above its value. */
-  @container uikit-card (width < 180px) and (height < 180px) {
-    .uikit-card-title {
-      -webkit-line-clamp: 1;
-      line-clamp: 1;
-    }
+  /* Its two lines pushing past its card (too low for them above its
+     value, measured, see root.tsx): one. */
+  .uikit-card-title[data-one-line] {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
   }
 
   /* Its value: below its title, in the glass' secondary color, its digits

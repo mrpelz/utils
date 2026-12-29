@@ -641,6 +641,21 @@ const sideOf = ({
     ? undefined
     : side;
 
+/**
+ * How tall its box may be (px): as it may be (`maxHeight`); snapping, no
+ * taller than its highest stop (e.g. less in it than it has room for: not
+ * dragged up past it, its panel empty above what's in it).
+ */
+const heightOf = (
+  maxHeight: number | undefined,
+  stops: readonly (readonly [name: string, height: number])[],
+) => {
+  const tallest = stops.at(-1)?.[1];
+  return maxHeight === undefined || tallest === undefined
+    ? maxHeight
+    : Math.min(maxHeight, tallest);
+};
+
 const Root = forwardRef<HTMLDivElement, IslandRootProps>(
   (
     {
@@ -709,6 +724,7 @@ const Root = forwardRef<HTMLDivElement, IslandRootProps>(
     );
     const index = Math.max(found, 0);
     const isSnapping = stops.length > 0 && maxHeight !== undefined;
+    const boxHeight = heightOf(maxHeight, stops);
     // Its scroll from its lowest stop (its spacer short of it: never
     // scrolled below it), its stops as scroll positions.
     const lowest = stops[0]?.[1] ?? 0;
@@ -793,9 +809,9 @@ const Root = forwardRef<HTMLDivElement, IslandRootProps>(
                       {
                         ...floating.style,
                         '--uikit-island-max-height':
-                          maxHeight === undefined
+                          boxHeight === undefined
                             ? undefined
-                            : `${String(maxHeight)}px`,
+                            : `${String(boxHeight)}px`,
                         '--uikit-island-lowest': `${String(lowest)}px`,
                         '--uikit-island-shown':
                           shown === undefined

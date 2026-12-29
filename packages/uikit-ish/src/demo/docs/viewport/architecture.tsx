@@ -227,6 +227,18 @@ export const ViewportArchitecture: FunctionComponent = () => (
         the document, the area slides in over the content instead. When it’s
         open, it stays shown, and the padding makes room for it.
       </li>
+      <li>
+        An overscroll area inside a <PartLink part="Page.Root" /> only moves
+        things along while its page is the one tracked. An area on a hidden
+        page, such as another tab’s, does nothing. So a pull on a page that
+        doesn’t scroll, such as a map, leaves the app where it is. An area
+        outside every page always counts.
+      </li>
+      <li>
+        A pull is reported to <PartLink part="useViewportScroll" /> wherever it
+        happens, even where nothing moves. A pull-to-refresh that stays mounted
+        on a hidden page should only act while its page is shown.
+      </li>
     </ul>
 
     <Heading

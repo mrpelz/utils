@@ -1535,8 +1535,8 @@ export const CardComposition: FunctionComponent = () => (
       </li>
       <li>
         <strong>Keep text short.</strong> A title shows two lines at most, and
-        one on the smallest cards. Long words break with a hyphen, but a short
-        title reads better at every size.
+        one where a card is too low for two. Long words break with a hyphen, but
+        a short title reads better at every size.
       </li>
       <li>
         <strong>Changes from anywhere.</strong> Changing an item’s size or{' '}

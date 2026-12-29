@@ -14,7 +14,7 @@ import { publicUrl } from '../../tooling/public-url.js';
 const treeCode = `<div class="uikit-viewport-anchor" data-edge="block-end"> <!-- touched through -->
   <div class="uikit-island" data-snap
        style="--uikit-island-max-height: 700px; --uikit-island-shown: 220px; …">
-    <div class="uikit-island-scroller">       <!-- snaps, as tall as it may be -->
+    <div class="uikit-island-scroller">       <!-- snaps, as tall as its top stop -->
       <div class="uikit-island-spacer" aria-hidden="true">
         <span class="uikit-island-stop" />    <!-- one per stop, 1px high -->
         <span class="uikit-island-stop" />
@@ -127,9 +127,11 @@ export const IslandArchitecture: FunctionComponent = () => (
     </Heading>
     <ul>
       <li>
-        With snap groups, the root holds a scroller as tall as the island may
-        get. The scroller is pinned to the island’s bottom and overflows it
-        upward. Inside it are a spacer and the panel.
+        With snap groups, the root holds a scroller as tall as the island’s
+        highest stop, at most as tall as the island may get. So an island with
+        less content than room can’t be dragged above its last stop. The
+        scroller is pinned to the island’s bottom and overflows it upward.
+        Inside it are a spacer and the panel.
       </li>
       <li>
         Each stop is a 1px marker in the spacer, because iOS doesn’t snap to an

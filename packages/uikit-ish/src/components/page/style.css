@@ -59,6 +59,15 @@
       --uikit-glass-backdrop: var(--color-ui-system-background);
     }
 
+    /* Something behind it (`none`, e.g. a background shared by the pages):
+       none of its own; flat glass on it drawn over what's behind it, and
+       lists on it without a box around their groups (as in a sheet), their
+       groups keeping their own surface. */
+    &[data-background='none'] {
+      --uikit-glass-backdrop: transparent;
+      --uikit-list-container-background: transparent;
+    }
+
     /* Filled by its content (`fill`), not scrolling: no padding (its
        content under the bars and the safe area insets, their sizes its own),
        its content filling it. */

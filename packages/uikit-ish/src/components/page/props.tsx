@@ -14,10 +14,12 @@ export type PageRootProps = ComponentProps<'div'> &
     alwaysBounce?: boolean;
     /**
      * The page background: `grouped` for grouped lists; `plain` for plain lists,
-     * and other content.
+     * and other content; `none` for something behind it (e.g. a background
+     * shared by the pages): flat glass on it see-through, lists on it
+     * without a box around their groups.
      * @default 'grouped'
      */
-    background?: 'grouped' | 'plain';
+    background?: 'grouped' | 'none' | 'plain';
     /**
      * Its content filling it, not scrolled (e.g. a map under its bars): not a
      * scroller (its provider tracks none here, no edge effects), its content

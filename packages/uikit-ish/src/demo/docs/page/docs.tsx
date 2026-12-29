@@ -14,13 +14,20 @@ import { glassModeRow } from '../glass-mode.js';
 export const pageRootRows: readonly PropRow[] = [
   [
     'background',
-    union('grouped', 'plain'),
+    union('grouped', 'plain', 'none'),
     code(union('grouped')),
     <>
       The page background. <code>grouped</code> (the grouped background) suits
       grouped lists (<code>insetGrouped</code>, <code>grouped</code>).{' '}
       <code>plain</code> (the system background) suits plain lists and other
-      content.
+      content. <code>none</code> is for something behind the page, such as one{' '}
+      <PartLink
+        component="viewport"
+        part="Viewport.Background"
+      />{' '}
+      shared by all the pages: the page draws no color, flat glass on it is
+      see-through, and lists on it have no box around their groups, while the
+      groups keep their own surface.
     </>,
   ],
   [

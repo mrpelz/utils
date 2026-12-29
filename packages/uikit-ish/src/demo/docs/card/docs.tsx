@@ -199,7 +199,7 @@ export const cardTitleRows: readonly PropRow[] = [
     'children',
     'ReactNode',
     undefined,
-    'What the card is about, for example a device’s name. Two lines at most, one on a card a column wide and a row tall.',
+    'What the card is about, for example a device’s name. Two lines at most, and one where the card is too low for two above its value.',
   ],
   [
     'id',

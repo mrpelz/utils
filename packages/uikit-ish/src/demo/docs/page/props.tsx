@@ -7,7 +7,7 @@ export const propOptionsContent = {
 
 export const propOptionsRoot = {
   ...commonPropOptions,
-  background: [undefined, 'grouped', 'plain'] as const,
+  background: [undefined, 'grouped', 'plain', 'none'] as const,
   alwaysBounce: [undefined, false] as const,
   fill: [undefined, false, true] as const,
   followsBounce: [undefined, true] as const,
@@ -20,7 +20,7 @@ export const propOptionsRoot = {
 export const propOptionsGuideRoot = {
   className: commonPropOptions.className,
   style: commonPropOptions.style,
-  background: [undefined, 'grouped', 'plain'] as const,
+  background: [undefined, 'grouped', 'plain', 'none'] as const,
   alwaysBounce: [undefined, false] as const,
   fill: [undefined, false, true] as const,
   followsBounce: [undefined, true] as const,

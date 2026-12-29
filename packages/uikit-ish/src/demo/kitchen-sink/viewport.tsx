@@ -14,6 +14,7 @@ import {
   CheckboxGroup,
   forwardClick,
   List,
+  Page,
   Segmented,
   Symbol,
   TextField,
@@ -826,6 +827,104 @@ const RecordingScreen: FunctionComponent = () => {
   );
 };
 
+/** Its pulls (within its provider): released far enough, refreshing. */
+const RefreshTracking: FunctionComponent<{
+  isRefreshing: boolean;
+  isShown: boolean;
+  setIsRefreshing: (value: boolean) => void;
+  setOverscroll: (value: number) => void;
+}> = ({ isRefreshing, isShown, setIsRefreshing, setOverscroll }) => {
+  const isArmed = useRef(false);
+  useViewportScroll(({ isHeld, overscroll: by }) => {
+    // (A pull is told wherever it is, e.g. on the other tab, where nothing
+    // moves: only the list's, while it's shown.)
+    if (!isShown) {
+      isArmed.current = false;
+      return;
+    }
+    setOverscroll(by);
+    if (isHeld) {
+      isArmed.current = !isRefreshing && -by >= refreshDistance;
+      return;
+    }
+    if (!isArmed.current || isRefreshing) return;
+    isArmed.current = false;
+    setIsRefreshing(true);
+    setTimeout(() => setIsRefreshing(false), 1500);
+  });
+  return null;
+};
+
+/**
+ * Two tabs, the hidden one kept (as an app's tab bar's): a list pulled to
+ * refresh (its overscroll area in its `Page.Root`), and a page that doesn't
+ * scroll (e.g. a map). Pulled on that one, the app stays put: the area
+ * holds only while its page is shown.
+ */
+const RefreshTabsScreen: FunctionComponent = () => {
+  const screenRef = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState<'list' | 'still'>('list');
+  const [overscroll, setOverscroll] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  return (
+    <Viewport.Provider screen={screenRef}>
+      <div
+        ref={screenRef}
+        className="kitchen-sink-screen"
+      >
+        <RefreshTracking
+          isRefreshing={isRefreshing}
+          isShown={tab === 'list'}
+          setIsRefreshing={setIsRefreshing}
+          setOverscroll={setOverscroll}
+        />
+        <Viewport.Content>
+          <Page.Root hidden={tab !== 'list'}>
+            <Viewport.Padding edge="block-start" />
+            <Viewport.Overscroll
+              className="viewport-demo-pull"
+              data-kitchen-sink-refresh=""
+              open={isRefreshing}
+              safeArea="inline"
+            >
+              <ActivityIndicator
+                display={isRefreshing ? 'animate' : 'reset'}
+                progress={-overscroll / refreshDistance}
+              />
+            </Viewport.Overscroll>
+            <NameRows />
+            <Viewport.Padding edge="block-end" />
+          </Page.Root>
+          <Page.Root
+            fill
+            hidden={tab !== 'still'}
+          >
+            <div
+              className="kitchen-sink-fill"
+              data-kitchen-sink-still=""
+              style={{
+                background:
+                  'linear-gradient(160deg, light-dark(#cfe3d1, #1f3a2a), light-dark(#a8c8e8, #1d2f4a))',
+              }}
+            />
+          </Page.Root>
+        </Viewport.Content>
+        <TopBar title="Pull to Refresh Beside a Map">
+          <Toolbar.Trailing>
+            <Toolbar.Button
+              data-kitchen-sink-tab=""
+              onClick={() => setTab(tab === 'list' ? 'still' : 'list')}
+            >
+              <Button.Label>{tab === 'list' ? 'Map' : 'List'}</Button.Label>
+            </Toolbar.Button>
+          </Toolbar.Trailing>
+        </TopBar>
+      </div>
+    </Viewport.Provider>
+  );
+};
+
 const screens = [
   [
     'Anchors and Paddings',
@@ -852,6 +951,11 @@ const screens = [
         'viewport/refresh',
         'Pull to Refresh',
         () => <Screen render={(ref) => <RefreshView contentRef={ref} />} />,
+      ],
+      [
+        'viewport/refresh-tabs',
+        'Pull to Refresh Beside a Map',
+        RefreshTabsScreen,
       ],
       [
         'viewport/pages',

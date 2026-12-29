@@ -89,37 +89,59 @@ export const tests = [
     },
   },
   {
-    name: 'card: a 1x1 card’s title one line (no room for a second above its value), a larger one’s two',
+    name: 'card: a title’s two lines where they fit above its value, one where they’d push past its card (measured), two again as it grows',
     /**
      * @param {Page} page
      */
     run: async (page) => {
       await page.open('card-overview');
       await sleep(800);
-      /** @type {[number, number, string][]} */
-      const cards =
-        await page.evaluate(`[...document.querySelectorAll('.uikit-card-root')].flatMap((card) => {
-        const title = card.querySelector('.uikit-card-title');
-        if (!title) return [];
-        const { height, width } = card.querySelector(':scope > .uikit-card-frame').getBoundingClientRect();
-        return [[width, height, getComputedStyle(title).webkitLineClamp]];
-      })`);
-      const small = cards.filter(
-        ([width, height]) => width < 180 && height < 180,
-      );
-      const large = cards.filter(
-        ([width, height]) => width >= 180 || height >= 180,
-      );
-      assert.ok(small.length > 0 && large.length > 0, 'both sizes there');
+      /**
+       * Its first titled card sized (px), its title long: its title's line
+       * clamp, its lines and whether its layout overflows.
+       *
+       * @param {number} height
+       * @returns {Promise<{ clamp: string, lines: number, overflows: boolean }>}
+       */
+      const sized = async (height) => {
+        await page.evaluate(`(() => {
+          const card = [...document.querySelectorAll('.uikit-card-root')].find((element) => element.querySelector(':scope > .uikit-card-frame > .uikit-card-layout > .uikit-card-title'));
+          card.setAttribute('data-test-card', '');
+          card.style.width = '110px';
+          card.style.height = '${String(height)}px';
+          card.querySelector('.uikit-card-title').textContent = 'All Windows Upstairs';
+        })()`);
+        await sleep(300);
+        return page.evaluate(`(() => {
+          const card = document.querySelector('[data-test-card]');
+          const layout = card.querySelector('.uikit-card-layout');
+          const title = layout.querySelector(':scope > .uikit-card-title');
+          const lineHeight = Number.parseFloat(getComputedStyle(title).lineHeight);
+          return {
+            clamp: getComputedStyle(title).webkitLineClamp,
+            lines: Math.round(title.clientHeight / lineHeight),
+            overflows: layout.scrollHeight > layout.clientHeight,
+          };
+        })()`);
+      };
+
       assert.deepEqual(
-        small.map((card) => card[2]),
-        small.map(() => '1'),
-        '1x1: one line',
+        await sized(130),
+        { clamp: '2', lines: 2, overflows: false },
+        'room for two: two',
       );
       assert.deepEqual(
-        large.map((card) => card[2]),
-        large.map(() => '2'),
-        'larger: two',
+        await sized(110),
+        { clamp: '2', lines: 2, overflows: false },
+        'a phone’s 1x1 (110px high): two',
+      );
+      const low = await sized(90);
+      assert.equal(low.clamp, '1', 'too low for two: one');
+      assert.equal(low.lines, 1, 'one line shown');
+      assert.deepEqual(
+        await sized(130),
+        { clamp: '2', lines: 2, overflows: false },
+        'grown again: two',
       );
     },
   },

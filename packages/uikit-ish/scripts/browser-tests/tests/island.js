@@ -231,6 +231,46 @@ export const tests = [
     },
   },
   {
+    name: 'island: less in it than it has room for, no taller than its highest stop (not dragged past it)',
+    run: async (page) => {
+      await page.open('island-composition-over-a-map');
+      await sleep(1000);
+      /** @returns {Promise<{ height: number, range: number, top: number } | null>} */
+      const measure = () =>
+        page.evaluate(`(() => {
+          const scroller = document.querySelector('.uikit-island[data-snap] > .uikit-island-scroller');
+          if (!scroller) return null;
+          const stops = [...scroller.querySelectorAll('[data-island-part=stop]')];
+          const top = stops.at(-1)?.offsetTop ?? 0;
+          return { height: scroller.clientHeight, range: scroller.scrollHeight - scroller.clientHeight, top };
+        })()`);
+      const full = await measure();
+      if (!full) throw new Error('no snapping island');
+      // (Its content filling its room: its highest stop at the room's top.)
+      assert.ok(
+        Math.abs(full.range - full.top) <= 1,
+        'filled: its range its highest stop',
+      );
+      // Most of its rows taken away: its highest stop lower.
+      await page.evaluate(`(() => {
+        const rows = document.querySelectorAll('[data-island-part=content] .uikit-list-item');
+        [...rows].slice(2).forEach((row) => row.remove());
+      })()`);
+      await sleep(800);
+      const short = await measure();
+      if (!short) throw new Error('no snapping island');
+      assert.ok(short.top < full.top - 100, 'its highest stop lower');
+      assert.ok(
+        short.height < full.height - 100,
+        'its box lower, not as tall as its room',
+      );
+      assert.ok(
+        Math.abs(short.range - short.top) <= 1,
+        'scrolled no further than its highest stop',
+      );
+    },
+  },
+  {
     name: 'island: its accessory above it (clear of the room its touches take), following it to another stop; its button pressed',
     run: async (page) => {
       await page.open('island-composition-over-a-map');

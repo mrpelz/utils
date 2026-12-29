@@ -161,7 +161,17 @@ const createScrollStore = () => {
   // `Provider`), while an overscroll area holds it (see `Overscroll`):
   // without one, nothing's moved (the browser's own scrolling untouched).
   let isMoved = false;
-  let holds = 0;
+  // Its overscroll areas' holds, each by where it is (see `holdsTracked`).
+  const holds = new Set<() => Element | null>();
+  // What it tracks (see `Provider`).
+  let trackedElement: Element | undefined;
+  // A hold counting: its area in no scroller (e.g. beside the content
+  // layer), or in one holding what's tracked (its page, shown; the content
+  // layer around it). Not on another page (e.g. a hidden tab's).
+  const holdsTracked = (where: () => Element | null) => {
+    const own = where()?.parentElement?.closest('[data-viewport-scroller]');
+    return !own || !trackedElement || own.contains(trackedElement);
+  };
   // The provider's, told as holds come and go (see `Provider`).
   let refresh: () => void = noRefresh;
   // Counted up as another scroller's tracked (e.g. a tab's page shown): its
@@ -175,21 +185,24 @@ const createScrollStore = () => {
       tracked += 1;
     },
     tracked: () => tracked,
-    hold: () => {
-      holds += 1;
+    hold: (where: () => Element | null = () => null) => {
+      // (Its own entry, though two areas give the same.)
+      const entry = () => where();
+      holds.add(entry);
       refresh();
-      let isHeld = true;
       return () => {
-        if (!isHeld) return;
-        isHeld = false;
-        holds -= 1;
+        if (!holds.delete(entry)) return;
         refresh();
       };
     },
-    isMoved: () => isMoved && !isNative && holds > 0,
+    isMoved: () =>
+      isMoved && !isNative && [...holds].some((where) => holdsTracked(where)),
     isNative: () => isNative,
     setMoved: (value: boolean) => {
       isMoved = value;
+    },
+    setTracked: (element: Element | undefined) => {
+      trackedElement = element;
     },
     setRefresh: (listener: () => void) => {
       refresh = listener;
@@ -929,10 +942,12 @@ const Provider: FunctionComponent<ViewportProviderProps> = ({
     // direction, see `trackDirection`), and again as overscroll areas come
     // and go (moving it, or not).
     scroll.retrack();
+    scroll.setTracked(element);
     emit();
     scroll.setRefresh(emit);
     return () => {
       scroll.setRefresh(noRefresh);
+      scroll.setTracked(undefined);
       off();
       gestures.disconnect();
       clearTimeout(quiet);
@@ -1530,8 +1545,9 @@ const Overscroll = forwardRef<HTMLDivElement, ViewportOverscrollProps>(
     useOverscrollRoom(edge, open ? size : 0);
     useWindowHold(usePortalContainer(undefined));
     // The content moved along as it's pulled, while it's shown (see
-    // `Provider`).
-    useLayoutEffect(() => context?.scroll.hold(), [context]);
+    // `Provider`): only while its page is what's tracked (not a hidden
+    // tab's, see `createScrollStore`).
+    useLayoutEffect(() => context?.scroll.hold(() => layer.current), [context]);
 
     // Its pull, and how far along (of its size; open, all the way).
     const update = useCallback(() => {
