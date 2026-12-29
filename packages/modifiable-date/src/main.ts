@@ -131,7 +131,7 @@ export class ModifiableDate {
   }
 
   clone(): ModifiableDate {
-    return new ModifiableDate(this._date);
+    return new ModifiableDate(new Date(this._date));
   }
 
   floor(unit: Unit, modulo: number): this {
