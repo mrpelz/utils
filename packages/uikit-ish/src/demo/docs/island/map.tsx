@@ -50,13 +50,14 @@ const useCover = (): Cover => {
   const start = useAnchorSize('inline-start');
   const end = useAnchorSize('inline-end');
   const height = useAnchorSize('block-end');
-  const isRtl = document.documentElement.dir === 'rtl';
-  const [left, right] = isRtl ? [end, start] : [start, end];
 
-  return useMemo(
-    () => ({ bottom: left || right ? 0 : height, left, right }),
-    [height, left, right],
-  );
+  return useMemo(() => {
+    // (No document when prerendered: left to right there.)
+    const isRtl =
+      typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+    const [left, right] = isRtl ? [end, start] : [start, end];
+    return { bottom: left || right ? 0 : height, left, right };
+  }, [end, height, start]);
 };
 
 /** Where it shows: a harbor (Hamburg's). */
