@@ -170,6 +170,7 @@ export const tests = [
         `Math.round(document.querySelector(${open})?.getBoundingClientRect().right ?? 0)`,
       );
       assert.ok(sidebar > 0, 'its sidebar floating open');
+      /** @type {{ edge: string, inLayout: boolean, left: number, shown: boolean }[]} */
       const areas =
         await page.evaluate(`[...document.querySelectorAll('.uikit-navigation-swipe-area')].map((element) => ({
         edge: element.dataset.edge,
@@ -204,6 +205,7 @@ export const tests = [
     run: async (page) => {
       await page.open('navigation-composition-backgrounds');
       await sleep(600);
+      /** @param {string} text */
       const press = (text) =>
         page.evaluate(
           `[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === ${JSON.stringify(text)}).click()`,
@@ -258,6 +260,7 @@ export const tests = [
     run: async (page) => {
       await page.open('navigation-composition-backgrounds');
       await sleep(600);
+      /** @param {string} text */
       const press = (text) =>
         page.evaluate(
           `(() => { const button = [...document.querySelectorAll('button')].find((each) => (each.textContent.trim() || each.getAttribute('aria-label')) === ${JSON.stringify(text)}); button.focus(); button.click(); })()`,

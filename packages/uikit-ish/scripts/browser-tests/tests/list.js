@@ -1775,6 +1775,7 @@ export const tests = [
         `[...document.querySelectorAll(${q('button')})].find((button) => button.textContent.trim() === ${q('Beach')}).click()`,
       );
       await sleep(100);
+      /** @type {string[]} */
       const sliding = await page.evaluate(
         `[...document.querySelectorAll(${q('[data-navigation-destination] .uikit-list-section')})].map((section) => getComputedStyle(section).contentVisibility)`,
       );

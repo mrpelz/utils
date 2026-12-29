@@ -462,12 +462,11 @@ export const sheetSnapGroupRows: readonly PropRow[] = [
     undefined,
     <>
       What it reveals: the content after the group before it, up to its own end.
-       It’s the same part as{' '}
-      <PartLink part="Island.SnapGroup" />: it finds the sheet or island it’s in by itself. In
-      neither (on a page, in a <a href={publicUrl('popover')}>Popover</a>),
-      it’s only a box around its children, so the same content can be shown
-      anywhere. The content margin below it counts towards its stop whatever
-      comes after it.
+      It’s the same part as <PartLink part="Island.SnapGroup" />: it finds the
+      sheet or island it’s in by itself. In neither (on a page, in a{' '}
+      <a href={publicUrl('popover')}>Popover</a>), it’s only a box around its
+      children, so the same content can be shown anywhere. The content margin
+      below it counts towards its stop whatever comes after it.
     </>,
   ],
   ...elementRows('div', 'HTMLDivElement'),

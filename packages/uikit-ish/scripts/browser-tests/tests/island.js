@@ -134,12 +134,14 @@ export const tests = [
           const room = island.parentElement.getBoundingClientRect();
           return { island: [Math.round(left - room.left), Math.round(room.right - right), Math.round(right - left)], values };
         })()`);
-      for (const [props, expected] of [
+      /** @type {[Record<string, unknown>, string][]} */
+      const cases = [
         [{ side: 'inline-start', size: 375 }, 'left'],
         [{ side: 'inline-end', size: 420 }, 'right'],
         [{ side: 'center', size: 480 }, 'bottom'],
         [{ size: 'fill' }, 'bottom'],
-      ]) {
+      ];
+      for (const [props, expected] of cases) {
         await page.open('island-composition-placed-and-sized', 'light', {
           isFramed: true,
           state: [

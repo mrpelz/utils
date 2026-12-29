@@ -276,6 +276,10 @@ export const tests = [
         assert.equal(pressed, 1, 'pressed');
         await touch('touchEnd');
       });
+      // (Moved away twice: after a touch, Chromium keeps the control hovered
+      // through the first move.)
+      await page.mouse('mouseMoved', 1, 600);
+      await sleep(300);
       await page.mouse('mouseMoved', 1, 700);
       await page.evaluate('document.activeElement.blur()');
       await sleep(300);

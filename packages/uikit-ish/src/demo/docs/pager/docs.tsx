@@ -20,8 +20,7 @@ export const pagerRootRows: readonly PropRow[] = [
       <a href={publicUrl('layout')}>Layout</a>’s, for example a floating
       sidebar) to the screen’s edge, its pages as wide. The pages beside the
       current one then come in from the edge. What’s in a page keeps clear of
-      the column by itself, for example in a{' '}
-      <PartLink part="Layout.Inset" />.
+      the column by itself, for example in a <PartLink part="Layout.Inset" />.
     </>,
   ],
   [

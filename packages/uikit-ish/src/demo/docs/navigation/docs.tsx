@@ -166,8 +166,8 @@ export const navigationSwipeAreaRows: readonly PropRow[] = [
       floating sidebar). At the screen’s edge, it lies over that column, and
       it’s only there while one floats open. With several navigations, for
       example a <a href={publicUrl('tab-bar')}>Tab Bar</a>’s, render the
-      screen’s one only for the navigation that’s shown. Outside a layout,
-      both are the same.
+      screen’s one only for the navigation that’s shown. Outside a layout, both
+      are the same.
     </>,
   ],
   [
