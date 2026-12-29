@@ -469,10 +469,16 @@ export class DoubleLE extends DoubleStructMember {
   }
 }
 
-export type TStructMember<T = any> =
-  | StructMember<T>
-  | Struct<StructMembers>
-  | MappedStruct<Record<string, TStructMember>>;
+/**
+ * What `StructMember`, `Struct` and `MappedStruct` have in common.
+ *
+ * Not a union of them on purpose: the members of the latter two are described
+ * by this type as well, so TypeScript would go round in circles.
+ */
+export type TStructMember<T = any> = Pick<
+  StructMember<T>,
+  'allocate' | 'assign' | 'decode' | 'encode' | 'size' | 'unassign' | 'value'
+>;
 
 export type StructMembers = TStructMember[];
 export type StructMemberValues<T extends StructMembers> = {
@@ -527,9 +533,7 @@ export class Struct<T extends StructMembers> {
   }
 
   get value(): StructMemberValues<T> {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    return this._members.map((member) => member.value);
+    return this._members.map((member) => member.value) as StructMemberValues<T>;
   }
 
   set value(input: StructMemberValues<T>) {
@@ -645,15 +649,11 @@ export class MappedStruct<T extends MappedStructMembers> {
   }
 
   get value(): MappedStructMemberValues<T> {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
     return Object.fromEntries(
       Object.entries(this._members).map(
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        // @ts-ignore
         ([property, member]) => [property, member.value] as const,
       ),
-    );
+    ) as MappedStructMemberValues<T>;
   }
 
   set value(input: MappedStructMemberValues<T>) {

@@ -146,15 +146,15 @@ test('refuses what does not fit', () => {
 
 test('structs can be nested', () => {
   const inner = new MappedStruct({ value: new IntLE(2) });
-  // the types are too deep for TypeScript
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
   const outer = new Struct(new UInt8(), inner);
 
   const buffer = outer.encode([1, { value: -2 }]);
 
   expect(buffer.toString('hex')).toBe('01feff');
   expect(outer.decode(buffer)).toEqual([1, { value: -2 }]);
+
+  // @ts-expect-error `value` is a number
+  expect(() => outer.encode([1, { value: '-2' }])).toThrow();
 });
 
 test('fixed values are written, no matter what is given', () => {

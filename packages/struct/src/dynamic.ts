@@ -125,17 +125,20 @@ export class BufferWrappedStructMember<T extends TStructMember> {
   }
 }
 
+/**
+ * What `DynamicStructMember`, `DynamicStruct` and `MappedDynamicStruct` have in
+ * common. Not a union of them for the same reason as `TStructMember`.
+ */
+type TOnlyDynamicStructMember<T = any> = Pick<
+  DynamicStructMember<T>,
+  'buffer' | 'encode' | 'reset' | 'value'
+>;
+
 export type TDynamicStructMember<T = any> =
-  | TStructMember<T>
-  | DynamicStructMember<T>
-  | DynamicStruct<DynamicStructMembers>
-  | MappedDynamicStruct<Record<string, TDynamicStructMember>>;
+  TStructMember<T> | TOnlyDynamicStructMember<T>;
 
 export type WrappedDynamicStructMember<T = any> =
-  | BufferWrappedStructMember<TStructMember<T>>
-  | DynamicStructMember<T>
-  | DynamicStruct<DynamicStructMembers>
-  | MappedDynamicStruct<Record<string, TDynamicStructMember>>;
+  BufferWrappedStructMember<TStructMember<T>> | TOnlyDynamicStructMember<T>;
 
 export type DynamicStructMembers = TDynamicStructMember[];
 export type DynamicStructMemberStore = WrappedDynamicStructMember[];
@@ -177,15 +180,11 @@ export class DynamicStruct<T extends DynamicStructMembers> {
   private readonly _members: DynamicStructMemberStore;
 
   constructor(...members: T) {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
     this._members = members.map((member) => {
       if (isStaticStructMember(member)) {
         return new BufferWrappedStructMember(member);
       }
 
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
       return member;
     });
   }
@@ -196,11 +195,7 @@ export class DynamicStruct<T extends DynamicStructMembers> {
 
   get value(): DynamicStructMemberValues<T> {
     return this._members.map((member) =>
-      isWrappedStaticStructMember(member)
-        ? // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-          // @ts-ignore
-          member.member.value
-        : member.value,
+      isWrappedStaticStructMember(member) ? member.member.value : member.value,
     ) as DynamicStructMemberValues<T>;
   }
 
@@ -239,15 +234,11 @@ export class MappedDynamicStruct<T extends MappedDynamicStructMembers> {
 
   constructor(members: T) {
     this._members = Object.fromEntries(
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
       Object.entries(members).map(([property, member]) => {
         if (isStaticStructMember(member)) {
           return [property, new BufferWrappedStructMember(member)];
         }
 
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        // @ts-ignore
         return [property, member];
       }),
     );
