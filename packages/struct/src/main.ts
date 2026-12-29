@@ -262,7 +262,7 @@ class IntegerStructMember<
     }
 
     if (input > max) {
-      throw new Error(`input above representable value (${min})`);
+      throw new Error(`input above representable value (${max})`);
     }
   }
 
@@ -325,7 +325,7 @@ export class Int8 extends IntegerStructMember<1> {
   static readonly size = 1;
 
   protected static contraint(input: number): void {
-    super.contraint(input, NUMBER_RANGES.uint[this.size]);
+    super.contraint(input, NUMBER_RANGES.int[this.size]);
   }
 
   constructor() {
