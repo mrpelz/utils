@@ -11,3 +11,11 @@ check_typescript:
 	$(SUB_RUN)
 
 	tsc
+
+# the same for tests, as packages import the build of other ones
+check_test:
+	$(MAKE) -s transform_build --ignore-errors
+
+	$(SUB_RUN)
+
+	$(JEST) .
