@@ -73,7 +73,7 @@ export class ModifiableDate {
       }
       case Unit.WEEK: {
         // prettier-ignore
-        this._date.setDate(this.get(unit) + (_amount * 7));
+        this._date.setDate(this.get(Unit.DAY) + (_amount * 7));
         break;
       }
       case Unit.MONTH: {
@@ -113,7 +113,7 @@ export class ModifiableDate {
         break;
       }
       case Unit.WEEK: {
-        this._date.setDate(Math.ceil(this.get(unit) / mod) * mod * 7);
+        this.add(Math.ceil(this.get(unit) / mod) * mod - this.get(unit), unit);
         this.truncateTo(Unit.WEEK);
         break;
       }
@@ -158,7 +158,7 @@ export class ModifiableDate {
         break;
       }
       case Unit.WEEK: {
-        this._date.setDate(Math.floor(this.get(unit) / mod) * mod * 7);
+        this.add(Math.floor(this.get(unit) / mod) * mod - this.get(unit), unit);
         this.truncateTo(Unit.WEEK);
         break;
       }

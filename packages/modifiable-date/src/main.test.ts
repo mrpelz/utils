@@ -52,6 +52,23 @@ describe('ModifiableDate', () => {
     expect(date.truncateTo(unit).date).toEqual(expected);
   });
 
+  test('adds and subtracts weeks', () => {
+    const date = new ModifiableDate(new Date(2026, 11, 31));
+
+    expect(date.add(1, Unit.WEEK).date).toEqual(new Date(2027, 0, 7));
+    expect(date.subtract(3, Unit.WEEK).date).toEqual(new Date(2026, 11, 17));
+  });
+
+  test('floor and ceil find the monday of every other week', () => {
+    // in week 29
+    const wednesday = () => new ModifiableDate(new Date(2026, 6, 15, 12));
+
+    expect(wednesday().floor(Unit.WEEK, 2).date).toEqual(new Date(2026, 6, 6));
+    expect(wednesday().ceil(Unit.WEEK, 2).date).toEqual(new Date(2026, 6, 20));
+    expect(wednesday().floor(Unit.WEEK, 1).date).toEqual(new Date(2026, 6, 13));
+    expect(wednesday().ceil(Unit.WEEK, 5).date).toEqual(new Date(2026, 6, 20));
+  });
+
   test('ceil is always later, floor never is', () => {
     expect(ceil(at(4, 1))).toEqual(at(5));
     expect(ceil(at(5))).toEqual(at(10));
