@@ -1,6 +1,12 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { daysInMonth, epochs, isLeapYear, weekNumber } from './epochs.js';
+import {
+  daysInMonth,
+  epochs,
+  isLeapYear,
+  startDayOfFirstWeekOfYear,
+  weekNumber,
+} from './epochs.js';
 
 describe('weekNumber', () => {
   test.each([
@@ -46,4 +52,16 @@ test('leap years', () => {
   expect(daysInMonth(1, 2024)).toBe(29);
   expect(epochs.month(1, 2023)).toBe(28 * epochs.day);
   expect(epochs.year(2024)).toBe(366 * epochs.day);
+});
+
+test('startDayOfFirstWeekOfYear is the monday of week 1', () => {
+  for (let year = 2000; year < 2050; year += 1) {
+    const date = startDayOfFirstWeekOfYear(year);
+
+    expect(date.getDay()).toBe(1);
+    expect(weekNumber(date)).toBe(1);
+
+    date.setDate(date.getDate() - 1);
+    expect(weekNumber(date)).toBeGreaterThan(51);
+  }
 });

@@ -18,10 +18,9 @@ export const weekNumber = (input: Date): number => {
 
 export const startDayOfFirstWeekOfYear = (year: number): Date => {
   const date = new Date(0);
-  date.setFullYear(year);
-  date.setDate(4);
+  date.setFullYear(year, 0, 4);
 
-  const day = date.getDay() - 1;
+  const day = (date.getDay() || 7) - 1;
   date.setDate(4 - day);
 
   return date;
