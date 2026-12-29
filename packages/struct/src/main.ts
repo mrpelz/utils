@@ -169,7 +169,7 @@ export class Bitmap extends StructMember<TBitmap> {
     this.buffer.writeUInt8(
       input.reduce(
         // eslint-disable-next-line no-bitwise
-        (accumulator, value, index) => accumulator | (value ? 1 : 0 << index),
+        (accumulator, value, index) => accumulator | ((value ? 1 : 0) << index),
         0,
       ),
     );
