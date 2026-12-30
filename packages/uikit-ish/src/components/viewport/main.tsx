@@ -1444,6 +1444,9 @@ const Anchor = forwardRef<HTMLDivElement, ViewportAnchorProps>(
       <div
         ref={ref}
         data-edge={edge}
+        // (Its own, as it's drawn: e.g. none, what's behind its bars not
+        // hidden, presses between them let through, see Toolbar.)
+        data-edge-effect={edgeEffect}
         data-keyboard={keyboard}
         data-safe-area={safeArea}
         style={style}

@@ -99,38 +99,57 @@ export const tests = [
     },
   },
   {
-    name: 'toolbar: a press between its capsules goes through to what’s beneath (top and bottom bars); its buttons still pressed',
+    name: 'toolbar: in an anchor without an edge effect, a press between its capsules goes through to what’s beneath; with one, the bar takes it; its buttons pressed either way',
     run: async (page) => {
       await page.open('toolbar-overview');
       await sleep(1500);
-      /** @type {{ beneath: boolean, button: boolean, edge: string, inBar: boolean }[]} */
-      const bars =
-        await page.evaluate(`(() => [...document.querySelectorAll('.uikit-viewport-anchor > .uikit-toolbar-root')].map((bar) => {
-        const box = bar.getBoundingClientRect();
-        const capsules = [...bar.querySelectorAll('.uikit-toolbar-group, button, input')].map((element) => element.getBoundingClientRect());
-        const y = box.top + box.height / 2;
-        let x = box.left + 2;
-        while (x < box.right && capsules.some((capsule) => x >= capsule.left && x <= capsule.right && y >= capsule.top && y <= capsule.bottom)) x += 4;
-        const hit = document.elementFromPoint(x, y);
-        const button = bar.querySelector('button');
-        const at = button?.getBoundingClientRect();
-        const pressed = at ? document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2) : null;
-        return {
-          beneath: !!hit && !bar.parentElement.contains(hit),
-          button: !!pressed && button.contains(pressed),
-          edge: bar.parentElement.dataset.edge,
-          inBar: x < box.right,
-        };
-      }))()`);
+      /**
+       * Each bar in an anchor, pressed between its capsules and on a button
+       * (its anchors' edge effects `none` first, if `isNone`).
+       *
+       * @param {boolean} isNone
+       * @returns {Promise<{ beneath: boolean, button: boolean, edge: string, inBar: boolean }[]>}
+       */
+      const pressed = (isNone) =>
+        page.evaluate(`(() => [...document.querySelectorAll('.uikit-viewport-anchor > .uikit-toolbar-root')].map((bar) => {
+          if (${String(isNone)}) bar.parentElement.dataset.edgeEffect = 'none';
+          const box = bar.getBoundingClientRect();
+          const capsules = [...bar.querySelectorAll('.uikit-toolbar-group, button, input')].map((element) => element.getBoundingClientRect());
+          const y = box.top + box.height / 2;
+          let x = box.left + 2;
+          while (x < box.right && capsules.some((capsule) => x >= capsule.left && x <= capsule.right && y >= capsule.top && y <= capsule.bottom)) x += 4;
+          const hit = document.elementFromPoint(x, y);
+          const button = bar.querySelector('button');
+          const at = button?.getBoundingClientRect();
+          const onButton = at ? document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2) : null;
+          return {
+            beneath: !!hit && !bar.parentElement.contains(hit),
+            button: !!onButton && button.contains(onButton),
+            edge: bar.parentElement.dataset.edge,
+            inBar: x < box.right,
+          };
+        }))()`);
+      const withEffect = await pressed(false);
       assert.deepEqual(
-        bars.map(({ edge }) => edge).toSorted(),
+        withEffect.map(({ edge }) => edge).toSorted(),
         ['block-end', 'block-start'],
         'a top and a bottom bar',
       );
-      for (const bar of bars) {
+      for (const bar of withEffect) {
         assert.ok(bar.inBar, `${bar.edge}: a spot between its capsules`);
-        assert.ok(bar.beneath, `${bar.edge}: pressed there, what’s beneath`);
-        assert.ok(bar.button, `${bar.edge}: its button pressed`);
+        assert.equal(
+          bar.beneath,
+          false,
+          `${bar.edge}, with an edge effect: the bar takes it`,
+        );
+        assert.ok(
+          bar.button,
+          `${bar.edge}, with an edge effect: its button pressed`,
+        );
+      }
+      for (const bar of await pressed(true)) {
+        assert.ok(bar.beneath, `${bar.edge}, without: what’s beneath takes it`);
+        assert.ok(bar.button, `${bar.edge}, without: its button pressed`);
       }
     },
   },
