@@ -229,10 +229,15 @@ export const ViewportArchitecture: FunctionComponent = () => (
       </li>
       <li>
         An overscroll area inside a <PartLink part="Page.Root" /> only moves
-        things along while its page is the one tracked. An area on a hidden
-        page, such as another tab’s, does nothing. So a pull on a page that
-        doesn’t scroll, such as a map, leaves the app where it is. An area
-        outside every page always counts.
+        things along while its page is the one tracked. An area that isn’t shown
+        does nothing either, such as one in a hidden tab’s header beside its
+        page. So a pull on a page that doesn’t scroll, such as a map, leaves the
+        app where it is. Any other area that is shown always counts.
+      </li>
+      <li>
+        Beside its page, the area is drawn over the content while the page
+        bounces by itself. A scroller’s own bounce only moves its content, so
+        its background would otherwise cover the area.
       </li>
       <li>
         A pull is reported to <PartLink part="useViewportScroll" /> wherever it

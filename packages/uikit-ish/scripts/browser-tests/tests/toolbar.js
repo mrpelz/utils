@@ -99,6 +99,42 @@ export const tests = [
     },
   },
   {
+    name: 'toolbar: a press between its capsules goes through to what’s beneath (top and bottom bars); its buttons still pressed',
+    run: async (page) => {
+      await page.open('toolbar-overview');
+      await sleep(1500);
+      /** @type {{ beneath: boolean, button: boolean, edge: string, inBar: boolean }[]} */
+      const bars =
+        await page.evaluate(`(() => [...document.querySelectorAll('.uikit-viewport-anchor > .uikit-toolbar-root')].map((bar) => {
+        const box = bar.getBoundingClientRect();
+        const capsules = [...bar.querySelectorAll('.uikit-toolbar-group, button, input')].map((element) => element.getBoundingClientRect());
+        const y = box.top + box.height / 2;
+        let x = box.left + 2;
+        while (x < box.right && capsules.some((capsule) => x >= capsule.left && x <= capsule.right && y >= capsule.top && y <= capsule.bottom)) x += 4;
+        const hit = document.elementFromPoint(x, y);
+        const button = bar.querySelector('button');
+        const at = button?.getBoundingClientRect();
+        const pressed = at ? document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2) : null;
+        return {
+          beneath: !!hit && !bar.parentElement.contains(hit),
+          button: !!pressed && button.contains(pressed),
+          edge: bar.parentElement.dataset.edge,
+          inBar: x < box.right,
+        };
+      }))()`);
+      assert.deepEqual(
+        bars.map(({ edge }) => edge).toSorted(),
+        ['block-end', 'block-start'],
+        'a top and a bottom bar',
+      );
+      for (const bar of bars) {
+        assert.ok(bar.inBar, `${bar.edge}: a spot between its capsules`);
+        assert.ok(bar.beneath, `${bar.edge}: pressed there, what’s beneath`);
+        assert.ok(bar.button, `${bar.edge}: its button pressed`);
+      }
+    },
+  },
+  {
     name: 'toolbar: arrow keys move between its buttons',
     run: async (page) => {
       await page.open('toolbar');

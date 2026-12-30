@@ -135,6 +135,13 @@ export const tests = [
         { clamp: '2', lines: 2, overflows: false },
         'a phone’s 1x1 (110px high): two',
       );
+      // (Short only by the empty space below its last line's text, half its
+      // line's leading: 38 of its 40px, two still.)
+      const short = await sized(107);
+      assert.equal(short.clamp, '2', 'short by its leading only (107px): two');
+      assert.equal(short.overflows, false, 'its layout not overflowing');
+      const shorter = await sized(106);
+      assert.equal(shorter.clamp, '1', 'short by more (106px): one');
       const low = await sized(90);
       assert.equal(low.clamp, '1', 'too low for two: one');
       assert.equal(low.lines, 1, 'one line shown');

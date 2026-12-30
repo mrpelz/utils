@@ -138,6 +138,42 @@
     }
   }
 
+  /* Presses between its capsules let through, to what's beneath (e.g. a
+     map, a list under a bar): its layout's boxes (the bar, its sides,
+     spacers, stacks) and its anchor (as an island's) not hit; what's in
+     them is (its groups, buttons, fields, titles, the app's own; their own
+     rules winning). It draws no surface of its own (its edge effect lets
+     presses through too, see Viewport). */
+  :where(.uikit-viewport-anchor):has(> .uikit-toolbar-root),
+  :where(
+    .uikit-toolbar-root,
+    .uikit-toolbar-leading,
+    .uikit-toolbar-trailing,
+    .uikit-toolbar-spacer,
+    .uikit-toolbar-stack
+  ) {
+    pointer-events: none;
+  }
+
+  :where(
+      .uikit-viewport-anchor:has(> .uikit-toolbar-root),
+      .uikit-toolbar-root,
+      .uikit-toolbar-leading,
+      .uikit-toolbar-trailing,
+      .uikit-toolbar-stack
+    )
+    > :where(
+      :not(
+        .uikit-toolbar-root,
+        .uikit-toolbar-leading,
+        .uikit-toolbar-trailing,
+        .uikit-toolbar-spacer,
+        .uikit-toolbar-stack
+      )
+    ) {
+    pointer-events: auto;
+  }
+
   /* A stack (see main.tsx): capsules across the bar, hanging out of it.
      In the bar's layout, one capsule's size across it (the bar's height,
      or width, unchanged); the rest overflowing on its open side (a top

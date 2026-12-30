@@ -38,6 +38,98 @@ const metric = async (page, term) => {
 const inset = (side) =>
   `getComputedStyle(document.documentElement).getPropertyValue(${JSON.stringify(`--uikit-safe-area-inset-${side}`)}).trim()`;
 
+/**
+ * An overscroll area on a tab (in its page, or `isBeside` it, as in its
+ * header) pulled, then another tab's page that doesn't scroll.
+ *
+ * @param {boolean} isBeside
+ * @returns {import('../lib.js').Test}
+ */
+const refreshTabs = (isBeside) => ({
+  name: `viewport: an overscroll area ${isBeside ? 'beside its page (e.g. in its header)' : 'on a page'} holds only while its page is shown: pulled on another tab’s page that doesn’t scroll, nothing moves`,
+  /** @param {Page} page */
+  run: async (page) => {
+    const bounce = JSON.stringify('--uikit-viewport-bounce');
+    const refresh = JSON.stringify(
+      isBeside
+        ? '.uikit-viewport-content > div:not(.uikit-page-root) [data-kitchen-sink-refresh]'
+        : '.uikit-page-root [data-kitchen-sink-refresh]',
+    );
+    const both = JSON.stringify(
+      '[data-kitchen-sink-still], [data-kitchen-sink-refresh]',
+    );
+    /**
+     * The elements moved along as pulled (their class names; none: none
+     * set).
+     *
+     * @returns {Promise<string[]>}
+     */
+    const moved = () =>
+      page.evaluate(
+        `[...document.querySelectorAll('*')].filter((element) => element instanceof HTMLElement && element.style.getPropertyValue(${bounce})).map((element) => element.className)`,
+      );
+    /**
+     * Pulled down by a finger from a third of the way down, its moved
+     * elements while held.
+     */
+    const pull = async () => {
+      const { height, width } = await page.evaluate(
+        '({ height: innerHeight, width: innerWidth })',
+      );
+      /** @type {string[]} */
+      let seen = [];
+      await withTouch(page, async (touch) => {
+        const x = Math.round(width / 2);
+        const y = Math.round(height / 3);
+        await touch('touchStart', x, y);
+        for (let step = 1; step <= 10; step += 1) {
+          await touch('touchMove', x, y + step * 20);
+          await sleep(30);
+        }
+        seen = await moved();
+        await touch('touchEnd');
+      });
+      await sleep(800);
+      return seen;
+    };
+    /** @param {string} pages */
+    const openSink = async (pages) => {
+      await page.browser.send('Page.navigate', { url: 'about:blank' });
+      await page.browser.send('Page.navigate', {
+        url: `${page.url}kitchen-sink#${pages}`,
+      });
+      await sleep(3000);
+    };
+
+    await openSink(
+      `viewport,viewport/refresh-tabs${isBeside ? '-beside' : ''}`,
+    );
+    assert.ok(
+      await page.evaluate(`!!document.querySelector(${refresh})`),
+      isBeside
+        ? 'its overscroll area beside its page'
+        : 'its overscroll area in its page',
+    );
+    const onItsPage = await pull();
+    assert.ok(
+      onItsPage.some((name) => name.includes('uikit-page-root')),
+      `its page moved along as pulled (${JSON.stringify(onItsPage)})`,
+    );
+
+    // (Its other tab: the list's page hidden, kept.)
+    await page.evaluate(
+      `document.querySelector(${JSON.stringify('[data-kitchen-sink-tab]')}).click()`,
+    );
+    await sleep(800);
+    assert.equal(
+      await page.evaluate(`document.querySelectorAll(${both}).length`),
+      2,
+      'the other tab shown, the area still mounted',
+    );
+    assert.deepEqual(await pull(), [], 'nothing moved on the other tab');
+  },
+});
+
 export const tests = [
   {
     name: 'viewport: a least safe area inset, the larger of it and the system’s, in px; none set, the system’s alone',
@@ -306,82 +398,6 @@ export const tests = [
       ]);
     },
   },
-  {
-    name: 'viewport: an overscroll area on a page holds only while its page is shown: pulled on another tab’s page that doesn’t scroll, nothing moves',
-    /** @param {Page} page */
-    run: async (page) => {
-      const bounce = JSON.stringify('--uikit-viewport-bounce');
-      const refresh = JSON.stringify(
-        '.uikit-page-root [data-kitchen-sink-refresh]',
-      );
-      const both = JSON.stringify(
-        '[data-kitchen-sink-still], [data-kitchen-sink-refresh]',
-      );
-      /**
-       * The elements moved along as pulled (their class names; none: none
-       * set).
-       *
-       * @returns {Promise<string[]>}
-       */
-      const moved = () =>
-        page.evaluate(
-          `[...document.querySelectorAll('*')].filter((element) => element instanceof HTMLElement && element.style.getPropertyValue(${bounce})).map((element) => element.className)`,
-        );
-      /**
-       * Pulled down by a finger from a third of the way down, its moved
-       * elements while held.
-       */
-      const pull = async () => {
-        const { height, width } = await page.evaluate(
-          '({ height: innerHeight, width: innerWidth })',
-        );
-        /** @type {string[]} */
-        let seen = [];
-        await withTouch(page, async (touch) => {
-          const x = Math.round(width / 2);
-          const y = Math.round(height / 3);
-          await touch('touchStart', x, y);
-          for (let step = 1; step <= 10; step += 1) {
-            await touch('touchMove', x, y + step * 20);
-            await sleep(30);
-          }
-          seen = await moved();
-          await touch('touchEnd');
-        });
-        await sleep(800);
-        return seen;
-      };
-      /** @param {string} pages */
-      const openSink = async (pages) => {
-        await page.browser.send('Page.navigate', { url: 'about:blank' });
-        await page.browser.send('Page.navigate', {
-          url: `${page.url}kitchen-sink#${pages}`,
-        });
-        await sleep(3000);
-      };
-
-      await openSink('viewport,viewport/refresh-tabs');
-      assert.ok(
-        await page.evaluate(`!!document.querySelector(${refresh})`),
-        'its overscroll area in its page',
-      );
-      const onItsPage = await pull();
-      assert.ok(
-        onItsPage.some((name) => name.includes('uikit-page-root')),
-        `its page moved along as pulled (${JSON.stringify(onItsPage)})`,
-      );
-
-      // (Its other tab: the list's page hidden, kept.)
-      await page.evaluate(
-        `document.querySelector(${JSON.stringify('[data-kitchen-sink-tab]')}).click()`,
-      );
-      await sleep(800);
-      assert.equal(
-        await page.evaluate(`document.querySelectorAll(${both}).length`),
-        2,
-        'the other tab shown, the area still mounted',
-      );
-      assert.deepEqual(await pull(), [], 'nothing moved on the other tab');
-    },
-  },
+  refreshTabs(false),
+  refreshTabs(true),
 ];

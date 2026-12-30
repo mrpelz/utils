@@ -165,11 +165,16 @@ const createScrollStore = () => {
   const holds = new Set<() => Element | null>();
   // What it tracks (see `Provider`).
   let trackedElement: Element | undefined;
-  // A hold counting: its area in no scroller (e.g. beside the content
-  // layer), or in one holding what's tracked (its page, shown; the content
-  // layer around it). Not on another page (e.g. a hidden tab's).
+  // A hold counting: its area shown (not in a hidden tab, e.g. in a header
+  // beside its page), and in no scroller (e.g. beside the content layer) or
+  // in one holding what's tracked (its page, shown; the content layer around
+  // it). Not on another page (e.g. a hidden tab's).
   const holdsTracked = (where: () => Element | null) => {
-    const own = where()?.parentElement?.closest('[data-viewport-scroller]');
+    const area = where();
+    if (area && !area.checkVisibility({ visibilityProperty: true })) {
+      return false;
+    }
+    const own = area?.parentElement?.closest('[data-viewport-scroller]');
     return !own || !trackedElement || own.contains(trackedElement);
   };
   // The provider's, told as holds come and go (see `Provider`).
@@ -198,6 +203,14 @@ const createScrollStore = () => {
     isMoved: () =>
       isMoved && !isNative && [...holds].some((where) => holdsTracked(where)),
     isNative: () => isNative,
+    // Bouncing by itself, a scroller (not the document) not holding
+    // `element` (e.g. an overscroll area beside its page): only its content
+    // moving, its box (its background) staying over what's beneath.
+    isCovering: (element: Element) =>
+      isNative &&
+      trackedElement !== undefined &&
+      trackedElement !== document.scrollingElement &&
+      !trackedElement.contains(element),
     setMoved: (value: boolean) => {
       isMoved = value;
     },
@@ -1565,9 +1578,12 @@ const Overscroll = forwardRef<HTMLDivElement, ViewportOverscrollProps>(
       );
       // Where the content stays (a document's, not bouncing): over it.
       const scroll = context?.scroll;
+      // (Or bouncing by itself, a scroller beside it, its box staying over
+      // it: e.g. beside its page, in its header.)
       element.toggleAttribute(
         'data-overlay',
-        !(scroll?.isNative() ?? false) && !(scroll?.isMoved() ?? false),
+        (!(scroll?.isNative() ?? false) && !(scroll?.isMoved() ?? false)) ||
+          (scroll?.isCovering(element) ?? false),
       );
     }, [context, ref]);
 

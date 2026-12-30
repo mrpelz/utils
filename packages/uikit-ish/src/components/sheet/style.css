@@ -15,8 +15,12 @@
     background-color: var(--uikit-sheet-dim);
     inset: 0;
 
-    /* Lighter as the sheet is swiped down. */
-    opacity: calc(1 - var(--drawer-swipe-progress, 0));
+    /* Lighter as the sheet is swiped down (with stops: below its lowest,
+       by as much as it's swiped out, see main.tsx), gone with it. */
+    opacity: calc(
+      (1 - var(--drawer-swipe-progress, 0)) *
+        (1 - var(--uikit-sheet-scrolled-out, 0))
+    );
 
     /* (A drag on it never scrolling: nothing to scroll here, else the
        document's (in a Home Screen app, its 1px, see Viewport's
@@ -30,7 +34,8 @@
       opacity: 0;
     }
 
-    &[data-swiping] {
+    &[data-swiping],
+    &[data-scrolled-out] {
       transition: none;
     }
 
@@ -324,6 +329,12 @@
         64px - var(--uikit-sheet-gap),
         var(--uikit-safe-area-inset-top, 0px) + 10px
       );
+
+      /* No taller than its highest stop (less in it than the screen has
+         room for: not swiped up past it, its panel empty above what's in
+         it), kept at its bottom. */
+      max-height: var(--uikit-sheet-highest-stop, none);
+      margin-top: auto;
     }
 
     /* A card (regular, `regular` `card`, see main.tsx): from the bottom, as

@@ -313,6 +313,11 @@ export const SheetSnappingArchitecture: FunctionComponent = () => (
         bottom.
       </li>
       <li>
+        A medium popup is no taller than its highest stop, and stays at the
+        screen’s bottom. So a sheet with less content than room can’t be swiped
+        above its last stop, and it grows again as its content does.
+      </li>
+      <li>
         Each stop is a 1px marker in the spacer, because iOS doesn’t snap to an
         area without a height. There’s one more marker at 0, for closed.
       </li>
@@ -499,6 +504,13 @@ export const SheetSnappingArchitecture: FunctionComponent = () => (
         corners and rim. Scroll-driven animations on its own scroll move the
         popup down and hold the panel up by the same amount. So the sheet
         follows your finger.
+      </li>
+      <li>
+        Below its lowest stop, the backdrop gets lighter by as much as the sheet
+        is scrolled out, and is gone once the sheet is. Base UI’s swipe progress
+        does this for a sheet without stops, but a sheet with stops isn’t swiped
+        by Base UI. The progress is written on the backdrop only, never on the
+        scroller, and the backdrop follows it without its transition.
       </li>
       <li>
         Its corners follow what shows, by another scroll-driven animation. When

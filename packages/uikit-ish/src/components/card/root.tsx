@@ -438,12 +438,17 @@ const useTitleLines = (ref: RefObject<HTMLElement | null>) => {
       return undefined;
     }
     // (Two lines: cut by its row, shrunk to the room left, or pushing its
-    // card's parts past it.)
+    // card's parts past it; by more than the empty space below its last
+    // line's text, half its line's leading: none of its text cut.)
     const fit = () => {
       delete title.dataset.oneLine;
+      const { fontSize, lineHeight } = getComputedStyle(title);
+      const leading =
+        (Number.parseFloat(lineHeight) - Number.parseFloat(fontSize)) / 2;
+      const slack = Math.max(1, Number.isFinite(leading) ? leading : 0);
       if (
-        title.scrollHeight > title.clientHeight + 1 ||
-        layout.scrollHeight > layout.clientHeight + 1
+        title.scrollHeight > title.clientHeight + slack ||
+        layout.scrollHeight > layout.clientHeight + slack
       ) {
         title.dataset.oneLine = '';
       }

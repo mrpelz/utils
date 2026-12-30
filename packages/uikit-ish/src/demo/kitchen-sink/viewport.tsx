@@ -857,15 +857,32 @@ const RefreshTracking: FunctionComponent<{
 
 /**
  * Two tabs, the hidden one kept (as an app's tab bar's): a list pulled to
- * refresh (its overscroll area in its `Page.Root`), and a page that doesn't
- * scroll (e.g. a map). Pulled on that one, the app stays put: the area
- * holds only while its page is shown.
+ * refresh (its overscroll area in its `Page.Root`, or, `isBeside`, beside
+ * it in its tab, e.g. in its header), and a page that doesn't scroll (e.g.
+ * a map). Pulled on that one, the app stays put: the area holds only while
+ * its page is shown.
  */
-const RefreshTabsScreen: FunctionComponent = () => {
+const RefreshTabsScreen: FunctionComponent<{
+  isBeside?: boolean;
+  title: string;
+}> = ({ isBeside = false, title }) => {
   const screenRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<'list' | 'still'>('list');
   const [overscroll, setOverscroll] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const area = (
+    <Viewport.Overscroll
+      className="viewport-demo-pull"
+      data-kitchen-sink-refresh=""
+      open={isRefreshing}
+      safeArea="inline"
+    >
+      <ActivityIndicator
+        display={isRefreshing ? 'animate' : 'reset'}
+        progress={-overscroll / refreshDistance}
+      />
+    </Viewport.Overscroll>
+  );
 
   return (
     <Viewport.Provider screen={screenRef}>
@@ -880,19 +897,10 @@ const RefreshTabsScreen: FunctionComponent = () => {
           setOverscroll={setOverscroll}
         />
         <Viewport.Content>
+          {isBeside ? <div hidden={tab !== 'list'}>{area}</div> : null}
           <Page.Root hidden={tab !== 'list'}>
             <Viewport.Padding edge="block-start" />
-            <Viewport.Overscroll
-              className="viewport-demo-pull"
-              data-kitchen-sink-refresh=""
-              open={isRefreshing}
-              safeArea="inline"
-            >
-              <ActivityIndicator
-                display={isRefreshing ? 'animate' : 'reset'}
-                progress={-overscroll / refreshDistance}
-              />
-            </Viewport.Overscroll>
+            {isBeside ? null : area}
             <NameRows />
             <Viewport.Padding edge="block-end" />
           </Page.Root>
@@ -910,7 +918,7 @@ const RefreshTabsScreen: FunctionComponent = () => {
             />
           </Page.Root>
         </Viewport.Content>
-        <TopBar title="Pull to Refresh Beside a Map">
+        <TopBar title={title}>
           <Toolbar.Trailing>
             <Toolbar.Button
               data-kitchen-sink-tab=""
@@ -955,7 +963,17 @@ const screens = [
       [
         'viewport/refresh-tabs',
         'Pull to Refresh Beside a Map',
-        RefreshTabsScreen,
+        () => <RefreshTabsScreen title="Pull to Refresh Beside a Map" />,
+      ],
+      [
+        'viewport/refresh-tabs-beside',
+        'Pull to Refresh Beside Its Page',
+        () => (
+          <RefreshTabsScreen
+            isBeside
+            title="Pull to Refresh Beside Its Page"
+          />
+        ),
       ],
       [
         'viewport/pages',

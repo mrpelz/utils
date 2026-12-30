@@ -544,6 +544,80 @@ const useMouseSwipe = (
  * scrolled), else past where it rests, its swipe-out moving the sheet out
  * of view while open. Again as it resizes.
  */
+/** Its highest stop (px), snapping; else none. */
+const highestOf = (
+  isSnapping: boolean,
+  snap: { stops: readonly number[] } | undefined,
+) => (isSnapping ? snap?.stops.at(-1) : undefined);
+
+/** Its lowest stop that counts (px, see `Popup`), snapping; else none. */
+const lowestOf = (
+  isSnapping: boolean,
+  snap:
+    | { settledIgnored: readonly boolean[]; stops: readonly number[] }
+    | undefined,
+) =>
+  isSnapping
+    ? snap?.stops.find((_, index) => snap.settledIgnored[index] !== true)
+    : undefined;
+
+/**
+ * How far it's swiped out below its lowest stop (`lowest`, px; `undefined`:
+ * not snapping, or not swiped away), on its backdrop
+ * (`--uikit-sheet-scrolled-out`, 0 at that stop to 1 out of view; while
+ * more than 0, `data-scrolled-out`: following it, not transitioned), as
+ * Base UI's swipe progress for a sheet without stops (none of its swipes
+ * here). Written on the backdrop alone, nothing on its scroller.
+ */
+const useScrolledOut = (
+  ref: RefObject<HTMLElement | null>,
+  backdrop: RefObject<HTMLElement | null>,
+  lowest: number | undefined,
+) => {
+  useLayoutEffect(() => {
+    const { current: element } = ref;
+    const { current: dim } = backdrop;
+    if (!element || !dim || lowest === undefined || lowest <= 0) {
+      return undefined;
+    }
+    let shown = 0;
+    const onScroll = () => {
+      const out = Math.min(Math.max(1 - element.scrollTop / lowest, 0), 1);
+      if (out === shown) return;
+      shown = out;
+      dim.style.setProperty('--uikit-sheet-scrolled-out', String(out));
+      dim.toggleAttribute('data-scrolled-out', out > 0);
+    };
+    element.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      element.removeEventListener('scroll', onScroll);
+      dim.style.removeProperty('--uikit-sheet-scrolled-out');
+      delete dim.dataset.scrolledOut;
+    };
+  }, [backdrop, lowest, ref]);
+};
+
+/**
+ * Its highest stop (`--uikit-sheet-highest-stop`, px; `undefined`: none),
+ * as it is: not clamped to its scroll's range (its height, which it
+ * limits: grown again with what's in it).
+ */
+const useHighestStop = (
+  ref: RefObject<HTMLElement | null>,
+  height: number | undefined,
+) => {
+  useLayoutEffect(() => {
+    const { current: element } = ref;
+    if (!element) return undefined;
+    if (height === undefined) return undefined;
+    element.style.setProperty(
+      '--uikit-sheet-highest-stop',
+      `${String(height)}px`,
+    );
+    return () => element.style.removeProperty('--uikit-sheet-highest-stop');
+  }, [height, ref]);
+};
+
 const useStopProperty = (
   ref: RefObject<HTMLElement | null>,
   name: string,
@@ -715,13 +789,13 @@ const Popup = forwardRef<HTMLDivElement, SheetPopupProps>(
     useMouseSwipe(ref, isBottom, isSnapping);
     // (Its lowest that counts: its content scrolled, none below its top
     // stop counting, its top stop, swiped out from there, see snap.ts.)
-    useStopProperty(
-      ref,
-      '--uikit-sheet-lowest-stop',
-      isSnapping
-        ? snap.stops.find((_, index) => snap.settledIgnored[index] !== true)
-        : undefined,
-    );
+    const lowestStop = lowestOf(isSnapping, snap);
+    useStopProperty(ref, '--uikit-sheet-lowest-stop', lowestStop);
+    // (Its highest: no taller than that, see style.css.)
+    useHighestStop(ref, highestOf(isSnapping, snap));
+    // (Its backdrop lighter as it's swiped out below its lowest stop.)
+    const backdrop = useRef<HTMLDivElement>(null);
+    useScrolledOut(ref, backdrop, isNotSwiped ? undefined : lowestStop);
     // (Its stop's: as much as it shows, slid in and out by that as it opens
     // and closes, see style.css.)
     useStopProperty(
@@ -744,6 +818,7 @@ const Popup = forwardRef<HTMLDivElement, SheetPopupProps>(
             container={usePortalContainer(container)}
           >
             <BaseDrawer.Backdrop
+              ref={backdrop}
               className="uikit-sheet-backdrop"
               data-sheet-part="backdrop"
             />

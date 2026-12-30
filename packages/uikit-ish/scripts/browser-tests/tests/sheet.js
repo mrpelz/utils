@@ -150,6 +150,90 @@ export const tests = [
     },
   },
   {
+    name: 'sheet: with stops, its backdrop lighter as it’s swiped out below its lowest stop (by as much), gone out of view',
+    run: async (page) => {
+      await page.open('sheet-parts-snap-group');
+      await sleep(1500);
+      // Scrolled halfway out, then all the way (not snapped meanwhile), its
+      // backdrop's opacity as each scroll comes.
+      /** @type {[number, string, boolean][]} */
+      const seen = await page.evaluate(`new Promise((resolve) => {
+        const popup = document.querySelector('.uikit-sheet-popup[data-snap]');
+        const backdrop = document.querySelector('.uikit-sheet-backdrop');
+        const lowest = Number.parseFloat(popup.style.getPropertyValue('--uikit-sheet-lowest-stop'));
+        const all = [];
+        const onScroll = () => {
+          all.push([Math.round(popup.scrollTop), getComputedStyle(backdrop).opacity, backdrop.hasAttribute('data-scrolled-out')]);
+        };
+        popup.addEventListener('scroll', onScroll);
+        popup.style.setProperty('scroll-snap-type', 'none', 'important');
+        popup.scrollTop = lowest / 2;
+        setTimeout(() => { popup.scrollTop = 0; }, 150);
+        setTimeout(() => {
+          popup.removeEventListener('scroll', onScroll);
+          resolve(all);
+        }, 400);
+      })`);
+      const half = seen.find(([top]) => top > 0);
+      const out = seen.find(([top]) => top === 0);
+      if (!half || !out) {
+        throw new Error(`not scrolled out (${JSON.stringify(seen)})`);
+      }
+      assert.ok(
+        Math.abs(Number(half[1]) - 0.5) < 0.05,
+        `halfway out: half dimmed (${half[1]})`,
+      );
+      assert.equal(half[2], true, 'following it, not transitioned');
+      assert.equal(Number(out[1]), 0, 'out of view: gone');
+    },
+  },
+  {
+    name: 'sheet: with stops and less in it than the screen has room for, no taller than its highest stop (not swiped past it), at its bottom still; as tall again as it fills',
+    run: async (page) => {
+      await page.open('sheet-parts-snap-group');
+      await sleep(1500);
+      /** @returns {Promise<{ bottom: number, height: number, range: number, top: number }>} */
+      const measure = () =>
+        page.evaluate(`(() => {
+          const popup = document.querySelector('.uikit-sheet-popup[data-snap]');
+          const stops = [...popup.querySelectorAll('.uikit-sheet-stop')];
+          return {
+            bottom: Math.round(innerHeight - popup.getBoundingClientRect().bottom),
+            height: popup.clientHeight,
+            range: popup.scrollHeight - popup.clientHeight,
+            top: stops.at(-1)?.offsetTop ?? 0,
+          };
+        })()`);
+      const full = await measure();
+      assert.ok(
+        Math.abs(full.range - full.top) <= 1,
+        'filled: its range its highest stop',
+      );
+      // Most of its rows taken away (kept, put back below).
+      await page.evaluate(`(() => {
+        const rows = [...document.querySelectorAll('[data-sheet-part=content] .uikit-list-item')].slice(2);
+        globalThis.testRows = rows.map((row) => [row, row.parentElement, row.nextSibling]);
+        rows.forEach((row) => row.remove());
+      })()`);
+      await sleep(1000);
+      const short = await measure();
+      assert.ok(short.top < full.top - 100, 'its highest stop lower');
+      assert.ok(short.height < full.height - 100, 'its box lower');
+      assert.ok(
+        Math.abs(short.range - short.top) <= 1,
+        'swiped no further than its highest stop',
+      );
+      assert.equal(short.bottom, full.bottom, 'at its bottom still');
+      // Its rows back: as tall again.
+      await page.evaluate(`(() => {
+        for (const [row, parent, next] of globalThis.testRows.toReversed()) parent.insertBefore(row, next);
+      })()`);
+      await sleep(1000);
+      const again = await measure();
+      assert.ok(Math.abs(again.height - full.height) <= 1, 'as tall again');
+    },
+  },
+  {
     name: 'sheet: a stop’s room below its group whatever follows it (another group, or a list): the same',
     run: async (page) => {
       await page.open('sheet-parts-snap-group');

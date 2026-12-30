@@ -641,8 +641,9 @@ export const CardParts: FunctionComponent = () => (
         What the card is about, emphasized, two lines at most. On a card too low
         for two lines above its value, for example a small card on a narrow
         phone, it’s one line. It measures this itself as the card changes size,
-        so the text size and the parts beside it count. Long words break with a
-        hyphen.
+        so the text size and the parts beside it count. Two lines still fit when
+        only the empty space below the last line’s text is cut off, which is
+        half the line’s leading. Long words break with a hyphen.
       </li>
       <li>
         Renders a <code>span</code>.

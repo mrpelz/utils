@@ -143,6 +143,13 @@ export const ToolbarArchitecture: FunctionComponent = () => (
         <PartLink part="Toolbar.Spacer" /> takes free space between parts.
       </li>
       <li>
+        The bar draws no surface of its own, so a press between its capsules
+        goes through to what’s beneath, such as a map or a list under the bar.
+        The bar, its sides, spacers and stacks, and its anchor let presses
+        through. Everything inside them still takes them: capsules, buttons,
+        fields, titles, and the app’s own parts.
+      </li>
+      <li>
         <PartLink part="Toolbar.Stack" /> turns its capsules across the bar and
         takes one capsule’s size in it. The rest overflows on the bar’s open
         side (the stylesheet aligns a bottom bar’s to its end, so it grows up),
