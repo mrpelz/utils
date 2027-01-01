@@ -14,6 +14,10 @@ export type Response = Content & { headers?: z.ZodObject };
 type BaseDocumentation = {
   /** Markdown */
   description?: string;
+  /** what it is listed under, groups are in the order of registration */
+  group?: string;
+  /** unique within the application, used in links and by generated clients */
+  id?: string;
   params?: z.ZodObject;
   query?: z.ZodObject;
   /** used as title, so this is plain text */
@@ -136,11 +140,13 @@ const readRoutes = (router: object, prefix = ''): Result => {
     // refuses the ones without an own handler
     const isAll = method === '*';
     const key = getKey(isAll ? 'ws' : method.toLowerCase(), path);
-    unused.delete(key);
+    // the same path can be registered repeatedly, e.g. HEAD together with GET
+    // and on its own
+    const isFirst = unused.delete(key);
 
     const entry = routerEntries?.get(key);
     if (entry) {
-      result.routes.push(makeRoute(entry, join(prefix, path)));
+      if (isFirst) result.routes.push(makeRoute(entry, join(prefix, path)));
     } else if (entry === undefined && !isAll && !isImplied) {
       result.problems.push(
         `${method} ${join(prefix, path) || '/'}: not described`,
@@ -177,12 +183,31 @@ const readRoutes = (router: object, prefix = ''): Result => {
   return result;
 };
 
+/** all groups in the order of registration, this is how OpenAPI sorts them */
+export const getTags = (routes: Route[]): { name: string }[] =>
+  Array.from(
+    new Set(routes.flatMap(({ documentation: { group } }) => group ?? [])),
+    (name) => ({ name }),
+  );
+
 /** everything which is registered and described, mounted routers included */
 export const getRoutes = (router: object): Route[] => readRoutes(router).routes;
 
 /**
- * Routes without a description and descriptions without a route, one line each.
- * Meant for a test which expects this to be empty.
+ * Routes without a description, descriptions without a route and IDs which are
+ * not unique, one line each. Meant for a test which expects this to be empty.
  */
-export const findProblems = (router: object): string[] =>
-  readRoutes(router).problems;
+export const findProblems = (router: object): string[] => {
+  const { problems, routes } = readRoutes(router);
+
+  const ids = routes.flatMap(({ documentation: { id } }) => id ?? []);
+  const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+
+  return [
+    ...problems,
+    ...Array.from(
+      new Set(duplicates),
+      (id) => `${id}: used as ID by several routes`,
+    ),
+  ];
+};

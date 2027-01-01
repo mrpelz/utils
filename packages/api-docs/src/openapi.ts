@@ -8,7 +8,7 @@ import {
 } from 'zod-openapi';
 
 import { getPathParameters, getQueryParameters } from './parameters.js';
-import { getRoutes, HttpDocumentation, Route } from './routes.js';
+import { getRoutes, getTags, HttpDocumentation, Route } from './routes.js';
 
 const JSON_TYPE = 'application/json';
 
@@ -38,7 +38,7 @@ const makeOperation = (
   route: Route,
   documentation: HttpDocumentation,
 ): ZodOpenApiOperationObject => {
-  const { body, bodyContentType, description, responses, summary } =
+  const { body, bodyContentType, description, group, id, responses, summary } =
     documentation;
 
   const requestBody = makeContent({
@@ -48,6 +48,7 @@ const makeOperation = (
 
   return {
     ...(description && { description }),
+    ...(id && { operationId: id }),
     parameters: [
       ...getPathParameters(route).map((parameter) => ({
         ...parameter,
@@ -61,6 +62,7 @@ const makeOperation = (
     ...(requestBody && { requestBody }),
     responses: makeResponses(responses),
     summary,
+    ...(group && { tags: [group] }),
   };
 };
 
@@ -76,14 +78,21 @@ export const makeOpenApi = (
 ): ReturnType<typeof createDocument> => {
   const paths: ZodOpenApiPathsObject = {};
 
-  for (const route of getRoutes(router)) {
-    if (route.method === 'ws') continue;
+  const routes = getRoutes(router).flatMap((route) =>
+    route.method === 'ws' ? [] : route,
+  );
 
+  for (const route of routes) {
     paths[route.path] = {
       ...paths[route.path],
       [route.method]: makeOperation(route, route.documentation),
     };
   }
 
-  return createDocument({ info, openapi: '3.1.1', paths });
+  return createDocument({
+    info,
+    openapi: '3.1.1',
+    paths,
+    tags: getTags(routes),
+  });
 };

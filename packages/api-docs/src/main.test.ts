@@ -36,6 +36,8 @@ const setup = (isAllowed = true) => {
 
   info.get(PATH, handler);
   describeRoute(info, 'get', PATH, {
+    group: 'topics',
+    id: 'getInformation',
     params: Path,
     responses: {
       200: { description: 'topic', schema: Topic },
@@ -48,6 +50,8 @@ const setup = (isAllowed = true) => {
 
   v1.get(PATH, handler);
   describeRoute(v1, 'get', PATH, {
+    group: 'payloads',
+    id: 'getPayload',
     params: Path,
     query: z.object({
       limit: z.coerce.number().int().min(1).optional(),
@@ -64,6 +68,8 @@ const setup = (isAllowed = true) => {
   describeRoute(v1, 'post', PATH, {
     body: z.string().transform((text): unknown => JSON.parse(text)),
     bodyContentType: 'text/plain',
+    group: 'topics',
+    id: 'createTopic',
     params: Path,
     responses: {
       201: {
@@ -127,6 +133,34 @@ describe('getRoutes', () => {
       'ws /v1/{path}',
       'get /health',
     ]);
+  });
+
+  test('has a route once, even if it is registered repeatedly', () => {
+    const { router } = express();
+
+    // HEAD is part of GET, and `all` is the same as a WebSocket
+    router.head('/a', handler);
+    router.get('/a', handler);
+    router.all('/a', handler);
+    router.all('/a', handler);
+    describeRoute(router, 'head', '/a', {
+      id: 'a',
+      responses: {},
+      summary: 'a',
+    });
+    describeRoute(router, 'get', '/a', {
+      id: 'b',
+      responses: {},
+      summary: 'b',
+    });
+    describeRoute(router, 'ws', '/a', { id: 'c', summary: 'c' });
+
+    expect(getRoutes(router).map(({ method }) => method)).toEqual([
+      'head',
+      'get',
+      'ws',
+    ]);
+    expect(findProblems(router)).toEqual([]);
   });
 
   test('understands mounting without a path', () => {
@@ -206,6 +240,21 @@ describe('findProblems', () => {
     expect(findProblems(app)).toEqual([
       'PATCH /v1/{*path}: described, but not registered',
     ]);
+  });
+
+  test('finds IDs which are not unique', () => {
+    const { router } = express();
+
+    for (const path of ['/a', '/b', '/c']) {
+      router.get(path, handler);
+      describeRoute(router, 'get', path, {
+        id: path === '/c' ? 'c' : 'a',
+        responses: {},
+        summary: path,
+      });
+    }
+
+    expect(findProblems(router)).toEqual(['a: used as ID by several routes']);
   });
 
   test('accepts what is left out on purpose', () => {
@@ -291,6 +340,20 @@ describe('makeOpenApi', () => {
     });
   });
 
+  test('has groups in the order of registration, and IDs', () => {
+    const { paths, tags } = makeOpenApi(setup().app, INFO);
+
+    expect(tags).toEqual([{ name: 'topics' }, { name: 'payloads' }]);
+    expect(paths?.['/v1/{path}']?.post).toMatchObject({
+      operationId: 'createTopic',
+      tags: ['topics'],
+    });
+
+    // both are optional
+    expect(paths?.['/health']?.get).not.toHaveProperty('operationId');
+    expect(paths?.['/health']?.get).not.toHaveProperty('tags');
+  });
+
   test('shares schemas with an id', () => {
     const { components, paths } = makeOpenApi(setup().app, INFO);
     const content = {
@@ -368,5 +431,22 @@ describe('makeAsyncApi', () => {
         title: 'messages the application sends',
       },
     });
+  });
+
+  test('has groups and IDs', () => {
+    const { router } = express();
+    describeRoute(router, 'ws', '/a', {
+      group: 'payloads',
+      id: 'stream',
+      sends: { payload: { description: 'payload' } },
+      summary: 'a',
+    });
+    router.all('/a', handler);
+
+    const document = makeAsyncApi(router, INFO);
+    expect(document.channels).toMatchObject({
+      stream: { address: '/a', tags: [{ name: 'payloads' }] },
+    });
+    expect(Object.keys(document.operations)).toEqual(['stream_send']);
   });
 });

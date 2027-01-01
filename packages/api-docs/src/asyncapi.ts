@@ -24,6 +24,7 @@ type Channel = {
   description?: string;
   messages: Record<string, Message>;
   parameters: Record<string, { description?: string }>;
+  tags?: { name: string }[];
   title: string;
 };
 
@@ -105,7 +106,7 @@ const makeQuery = (parameters: Parameter[]): JsonSchema => ({
 
 const makeChannel = (route: Route & { method: 'ws' }): Channel => {
   const {
-    documentation: { description, receives, sends, summary },
+    documentation: { description, group, receives, sends, summary },
     path,
   } = route;
 
@@ -136,6 +137,7 @@ const makeChannel = (route: Route & { method: 'ws' }): Channel => {
         { ...(text && { description: text }) },
       ]),
     ),
+    ...(group && { tags: [{ name: group }] }),
     title: summary,
   };
 };
@@ -154,11 +156,14 @@ export const makeAsyncApi = (
   for (const route of getRoutes(router)) {
     if (route.method !== 'ws') continue;
 
-    // e.g. `v1_path`
-    const id = route.path.match(/\w+/g)?.join('_') ?? 'root';
-    channels[id] = makeChannel(route);
+    const {
+      // e.g. `v1_path`
+      id = route.path.match(/\w+/g)?.join('_') ?? 'root',
+      receives,
+      sends,
+    } = route.documentation;
 
-    const { receives, sends } = route.documentation;
+    channels[id] = makeChannel(route);
 
     for (const [action, messages] of [
       ['receive', receives],

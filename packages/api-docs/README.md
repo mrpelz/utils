@@ -15,6 +15,8 @@ Describe a route next to where it is registered, using the same object for valid
 
 ```ts
 const documentation = {
+  group: 'values',
+  id: 'getValue',
   query: z.object({
     wait: z.stringbool().default(false).meta({ description: 'wait for it' }),
   }),
@@ -41,7 +43,7 @@ What is registered decides about what ends up in the documents, a description al
 
 ## Test
 
-`findProblems` finds routes without a description and descriptions without a route:
+`findProblems` finds routes without a description, descriptions without a route and IDs which are not unique:
 
 ```ts
 expect(findProblems(app.router)).toEqual([]);
@@ -52,6 +54,7 @@ Use `describeRoute(router, method, path, null)` to leave out a route on purpose.
 ## Good to know
 
 * `description` and the descriptions of schemas (`.meta({ description })`) can contain Markdown, `summary` is used as a title
+* `group` and `id` are optional: groups structure the listing (`tags`), an ID (`operationId`, or the name of the channel) is used in links and by generated clients
 * responses can have `headers` (a `z.object`) and a `contentType` other than JSON; with a `contentType` alone, the content is described as opaque
 * schemas with an ID (`.meta({ id })`) are shared within the OpenAPI document; do not use them in messages of WebSockets
 * parameters which span several levels (`/{*path}`) can be expressed by neither of the formats; they are described as text, with a note not to encode `/`
