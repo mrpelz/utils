@@ -16,6 +16,7 @@
     "dist/**/*.{js,map,ts}"
   ],
   "workspaces": [
+    "packages/api-docs",
     "packages/misc-utils",
     "packages/modifiable-date",
     "packages/observable",

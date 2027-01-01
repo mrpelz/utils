@@ -4,6 +4,8 @@ A selection of TypeScript utils.
 
 Monorepo publishing multiple NPM-packages:
 
+* `@mrpelz/api-docs`  
+  describe the API of an Express application, based on its routes and Zod schemas
 * `@mrpelz/misc-utils`  
   miscellaneous TypeScript helpers
   * `data`  

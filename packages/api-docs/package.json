@@ -1,0 +1,53 @@
+{
+  "name": "@mrpelz/api-docs",
+  "version": "7.36.3",
+  "repository": {
+    "type": "git",
+    "url": "https://git.i.wurstsalat.cloud/mrpelz/utils.git",
+    "directory": "packages/api-docs"
+  },
+  "license": "UNLICENSED",
+  "author": "Lennart Pelz <mail@mrpelz.de>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "default": "./dist/main.js"
+    }
+  },
+  "main": "dist/main.js",
+  "module": "dist/main.js",
+  "types": "dist/main.d.ts",
+  "files": [
+    "dist/**/*.{js,map,ts}"
+  ],
+  "overrides": {
+    "@istanbuljs/load-nyc-config": {
+      "js-yaml": "5.4.3"
+    },
+    "cross-spawn": "7.1.2"
+  },
+  "dependencies": {
+    "zod-openapi": "6.0.3"
+  },
+  "devDependencies": {
+    "@mrpelz/boilerplate-common": "16.5.7",
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.12",
+    "express": "5.3.0",
+    "router": "2.3.0",
+    "websocket-express": "4.1.0",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "router": ">=2.3.0",
+    "zod": ">=4"
+  },
+  "packageManager": "npm@11.14.0+sha512.ea37d9cea2bc11f5869d379941ef9b80cc78220884667ee4d5e338184f1213cd41de261c879d9d55230ed610b63a735b14b230cefc14914c6c38e7143c6d9723",
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "onFail": "warn"
+    }
+  }
+}
